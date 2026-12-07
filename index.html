@@ -198,6 +198,23 @@
   .reel-foot { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
   .reel-foot .nw { white-space: nowrap; }
   .reel-foot button { width: 100%; font-size: 1.1rem; padding: 16px; box-shadow: 0 8px 24px rgba(255, 92, 138, .4); animation: beat 1.6s ease-in-out infinite; }
+  .reel-foot button.later { margin-top: 8px; padding: 10px; font-size: .95rem; font-weight: 600; background: none;
+    color: rgba(255, 255, 255, .75); box-shadow: none; animation: none; }
+
+  /* how Kitty feels right now: one tap, James gets a LINE message */
+  .moods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .moods button span { white-space: nowrap; }
+  .moods button { padding: 10px 6px; font-size: .85rem; line-height: 1.35; background: var(--empty); }
+  .moods button b { display: block; font-size: 1.6rem; line-height: 1.2; }
+  .moods button.on { background: var(--pink-soft); box-shadow: inset 0 0 0 2px var(--pink); }
+  .mood-now { margin: 12px 0 0; text-align: center; font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+  .moods button[data-mood="talk"] { grid-column: 1 / -1; background: var(--pink); color: #fff; font-size: 1rem; padding: 12px 8px; }
+  .moods button[data-mood="talk"].on { box-shadow: inset 0 0 0 2px #fff, 0 6px 18px rgba(255, 92, 138, .35); }
+  .mood-lock { display: none; margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--empty);
+    text-align: center; font-size: .85rem; color: var(--muted); }
+  /* until Kitty says she's ready, everything below the bear and the feelings card rests */
+  body.locked .mood-lock { display: block; }
+  body.locked main > :not(#buddy):not(#moodCard) { opacity: .35; filter: grayscale(.5); pointer-events: none; user-select: none; }
 
   .win {
     position: fixed; inset: 0; display: none;
@@ -595,6 +612,13 @@
     <div class="wardrobe" id="wardrobe" hidden></div>
   </section>
 
+  <section class="card" id="moodCard">
+    <h2>💭 ตอนนี้คิตตี้รู้สึก...</h2>
+    <div class="moods" id="moods"></div>
+    <p class="mood-now" id="moodNow"></p>
+    <p class="mood-lock">🔒 ส่วนอื่นจะเปิดเมื่อคิตตี้อยากกลับมารักกันแล้วนะ</p>
+  </section>
+
   <section class="card">
     <div class="count"><b id="total">0</b> <span>/ 100 hearts</span></div>
     <div class="bar"><div id="bar"></div></div>
@@ -729,7 +753,8 @@
   <div class="reel-stage" id="reelStage">
     <div class="reel-cap"><b id="reelDate"></b><p id="reelNote"></p></div>
   </div>
-  <div class="reel-foot"><button class="main" id="reelLove"><span class="nw">กลับมาเป็นความรักให้กันและกัน</span> <span class="nw">ได้มั้ย 🥺</span></button></div>
+  <div class="reel-foot"><button class="main" id="reelLove"><span class="nw">กลับมาเป็นความรักให้กันและกัน</span> <span class="nw">ได้มั้ย 🥺</span></button>
+    <button class="later" id="reelLater">ขอเวลาก่อนนะ 🤍</button></div>
 </div>
 
 <div class="win" id="photoBox">
@@ -1262,14 +1287,103 @@
     const r = $("reelStage").getBoundingClientRect();
     showSlide(reelAt + (e.clientX - r.left < r.width / 3 ? -1 : 1)); // left third goes back
   });
-  $("reelLove").addEventListener("click", () => {
+  function closeReel() {
     clearTimeout(reelTimer);
     $("reel").classList.remove("show");
     $("reelStage").querySelectorAll("img").forEach((x) => x.remove());
     document.body.style.overflow = "";
+  }
+  $("reelLove").addEventListener("click", () => {
+    closeReel();
     floatHearts(6);
     react("love", "รักกันเหมือนเดิมนะ 🥰", 4000);
   });
+  // no pressure: Kitty can close the show without saying yes
+  $("reelLater").addEventListener("click", () => {
+    closeReel();
+    react("content", "ไม่เป็นไรนะ รอได้เสมอ 🤍", 5000);
+    tellMood("think");
+  });
+
+  // ---------- how Kitty feels right now: saved to Supabase, James gets a LINE message ----------
+  const MOODS = {
+    tired: ["😮‍💨", "เหนื่อย ขออยู่เงียบๆ ก่อน", "content", "ได้เลย เราจะอยู่เงียบๆ ข้างๆ นะ 🤍"],
+    check: ["🤍", "อยากให้ถามไถ่", "love", "วันนี้เป็นยังไงบ้าง เหนื่อยมั้ย 🥺"],
+    hug: ["🫂", "อยากได้กอด", "love", "กอดแน่นๆ เลยนะ 🫂💗"],
+    miss: ["🥺", "คิดถึงจัง", "love", "คิดถึงเหมือนกันเลย 🥺💗"],
+    whine: ["😣", "อยากงอแงจัง", "love", "มาๆ งอแงได้เต็มที่เลย เราอยู่ตรงนี้ 🫶"],
+    vent: ["😔", "มีเรื่องไม่สบายใจ อยากเล่าให้ฟัง", "content", "เล่ามาได้เลยนะ เราฟังอยู่ 🤍"],
+    talk: ["💗", "อยากกลับมารักกันแล้ว", "love", "เย้! กลับมารักกันแล้วนะ 🥰💗"],
+    think: ["🤍", "ขอเวลาก่อนนะ", "content", "ไม่เป็นไรนะ รอได้เสมอ 🤍"],
+  };
+  const MOOD_KEY = "lovemepls-mood";
+  const MOOD_GAP = { think: 6 * 3600e3 }; // the slideshow opens every visit: tell James "thinking" at most every 6 h
+  let mood = null; // latest { mood, at }
+  try { mood = JSON.parse(localStorage.getItem(MOOD_KEY)); } catch (e) {}
+  let moodWriting = 0;
+
+  // the rest of the page opens only once Kitty taps "อยากกลับมารักกันแล้ว" (remembered here and in Supabase).
+  // It locks only after Supabase has said she hasn't yet: if the moods table can't be reached, nothing locks.
+  const READY_KEY = "lovemepls-ready"; // "1" = she's tapped it, "0" = Supabase says not yet
+  let ready = localStorage.getItem(READY_KEY) !== "0";
+  function setReady(on, celebrate) {
+    if (on && !ready && celebrate) { floatHearts(8); }
+    ready = on;
+    try { localStorage.setItem(READY_KEY, on ? "1" : "0"); } catch (e) {}
+    document.body.classList.toggle("locked", !ready);
+  }
+  document.body.classList.toggle("locked", !ready);
+
+  const ago = (at) => {
+    const m = Math.round((Date.now() - new Date(at)) / 60000);
+    if (m < 1) return "เมื่อกี้";
+    if (m < 60) return `${m} นาทีที่แล้ว`;
+    if (m < 24 * 60) return `${Math.round(m / 60)} ชั่วโมงที่แล้ว`;
+    return new Date(at).toLocaleDateString("th-TH", { day: "numeric", month: "short" });
+  };
+  function renderMood() {
+    $("moods").innerHTML = Object.entries(MOODS).filter(([k]) => k !== "think")
+      .map(([k, [em, label]]) => `<button data-mood="${k}" class="${mood && mood.mood === k ? "on" : ""}"><b>${em}</b>${
+        label.split(" ").map((w) => `<span>${w}</span>`).join(" ")}</button>`).join(""); // Thai: break only at spaces
+    $("moodNow").textContent = mood && MOODS[mood.mood]
+      ? `ล่าสุด: ${MOODS[mood.mood][0]} ${MOODS[mood.mood][1]} · ${ago(mood.at)}`
+      : "กดบอกได้เลย เจมส์จะได้รู้ทันที 📲";
+  }
+  async function tellMood(key) {
+    const [, , face, line] = MOODS[key];
+    react(face, line, 5000);
+    if (key === "talk") setReady(true, true);
+    const gap = MOOD_GAP[key] || 10 * 60e3; // same feeling again soon: no second LINE message
+    const repeat = mood && mood.mood === key && Date.now() - new Date(mood.at) < gap;
+    if (repeat) return;
+    mood = { mood: key, at: new Date().toISOString() };
+    try { localStorage.setItem(MOOD_KEY, JSON.stringify(mood)); } catch (e) {}
+    renderMood();
+    if (!db) return;
+    moodWriting++;
+    const { error } = await db.from("moods").insert({ who: "kitty", mood: key });
+    moodWriting--;
+    $("moodNow").textContent = error ? "⚠️ ส่งไม่ได้ ลองใหม่อีกทีนะ" : `ส่งให้เจมส์แล้ว 📲 · ${MOODS[key][0]} ${MOODS[key][1]}`;
+    if (error) {
+      mood = null;
+      try { localStorage.removeItem(MOOD_KEY); } catch (e) {}
+    }
+  }
+  $("moods").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mood]");
+    if (b) tellMood(b.dataset.mood);
+  });
+  async function loadMood() {
+    const said = await db.from("moods").select("id").eq("mood", "talk").limit(1);
+    if (!said.error) setReady(said.data.length > 0);
+    const { data, error } = await db.from("moods").select("mood, created_at").order("id", { ascending: false }).limit(1);
+    if (error || !data.length) return;
+    mood = { mood: data[0].mood, at: data[0].created_at };
+    try { localStorage.setItem(MOOD_KEY, JSON.stringify(mood)); } catch (e) {}
+    renderMood();
+  }
+  renderMood();
+  setInterval(renderMood, 60e3); // keep "x minutes ago" fresh
 
   async function loadMemories() {
     const { data, error } = await db.from("memories").select("day, note, photos");
@@ -1404,6 +1518,7 @@
     loadOutfit();
     loadCoupons();
     loadMemories();
+    loadMood();
   }
 
   // live updates: hearts given or taken back on another device show up here straight away
@@ -1446,6 +1561,15 @@
         saveUsed();
         renderCoupons();
         react("love", "Kitty used a coupon! It's a date 🥰", 3500);
+      })
+      .subscribe();
+    db.channel("moods")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "moods" }, ({ new: row }) => {
+        mood = { mood: row.mood, at: row.created_at };
+        try { localStorage.setItem(MOOD_KEY, JSON.stringify(mood)); } catch (e) {}
+        renderMood();
+        if (row.mood === "talk") setReady(true, !moodWriting);
+        if (!moodWriting && MOODS[row.mood]) react(MOODS[row.mood][2], `คิตตี้บอกว่า ${MOODS[row.mood][1]} ${MOODS[row.mood][0]}`, 5000);
       })
       .subscribe();
     db.channel("memories")
