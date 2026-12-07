@@ -54,6 +54,7 @@
     transition: transform .1s;
   }
   .trip-link:active { transform: scale(.97); }
+  .cm-link { background: linear-gradient(135deg, #b9a4f0, #8a6fe0); box-shadow: 0 8px 24px rgba(138, 111, 224, .25); }
   .jar-link { background: linear-gradient(135deg, #ff9ab6, var(--pink)); box-shadow: 0 8px 24px rgba(255, 92, 138, .25); }
   .trip-link.locked { background: var(--empty); color: var(--muted); box-shadow: none; font-weight: 600; cursor: default; }
   .trip-link.locked:active { transform: none; }
@@ -174,7 +175,9 @@
   .reel-top span { opacity: .7; }
   .reel-bar { height: 3px; background: rgba(255, 255, 255, .25); border-radius: 2px; margin-top: 8px; overflow: hidden; }
   .reel-bar div { height: 100%; width: 0; background: #fff; transition: width .5s ease; }
-  .reel-stage { flex: 1; position: relative; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .reel-stage { flex: 1; position: relative; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .reel-stage img { -webkit-user-drag: none; }
   .reel-stage img {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     opacity: 0; transition: opacity .9s ease;
@@ -189,6 +192,9 @@
   .reel-cap p { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .reel-cap p.fresh { animation: pop .5s ease; }
+  .reel-stage.finale { background: #ffe3ec; } /* both finale images sit on this pink */
+  .reel-stage.finale .reel-cap { display: none; }
+  .reel-stage img.whole { object-fit: contain; animation: none; }
   .reel-foot { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
   .reel-foot button { width: 100%; font-size: 1.1rem; padding: 16px; box-shadow: 0 8px 24px rgba(255, 92, 138, .4); animation: beat 1.6s ease-in-out infinite; }
 
@@ -637,6 +643,7 @@
   </section>
 
   <a class="card trip-link jar-link" href="jars.html">🫙 โหลใจของเรา</a>
+  <a class="card trip-link cm-link" href="chiangmai.html">🚗 แพลนเที่ยวเชียงใหม่</a>
   <a class="card trip-link" id="tripLink" href="japan.html">ไปญี่ปุ่นกันมั้ย 🧡</a>
 </main>
 
@@ -1181,8 +1188,14 @@
   // ---------- slideshow of every calendar photo, oldest first, shown once each time the app opens ----------
   const REEL_MS = 4500;
   let reel = [], reelAt = 0, reelTimer = null, reelDone = false;
-  const reelSlides = () => Object.keys(memories).sort()
-    .flatMap((k) => (memories[k].photos || []).map((path) => ({ k, path, note: memories[k].note })));
+  // our 9-photo collage, then James's letter, close the show after the last calendar photo
+  const FINALE = [{ src: "us-collage.webp" }, { src: "love-letter.webp", hold: true }];
+  const slideSrc = (s) => s.src || photoUrl(s.path);
+  const reelSlides = () => {
+    const photos = Object.keys(memories).sort()
+      .flatMap((k) => (memories[k].photos || []).map((path) => ({ k, path, note: memories[k].note })));
+    return photos.length ? photos.concat(FINALE) : [];
+  };
 
   function openReel() {
     if (reelDone) return;
@@ -1201,18 +1214,21 @@
     const s = reel[reelAt];
     const img = new Image();
     img.alt = "";
+    if (!s.k) img.classList.add("whole"); // show the collage and letter uncropped
     const go = () => {
       img.classList.add("on");
-      // drop older photos once this one has faded in
-      setTimeout(() => $("reelStage").querySelectorAll("img").forEach((x) => { if (x !== img) x.remove(); }), 1000);
-      reelTimer = setTimeout(() => showSlide(reelAt + 1), REEL_MS);
+      // drop older photos once this one has faded in (only ones before it, so quick taps never blank the stage)
+      setTimeout(() => { while (img.previousElementSibling?.tagName === "IMG") img.previousElementSibling.remove(); }, 1000);
+      if (!s.hold) reelTimer = setTimeout(() => showSlide(reelAt + 1), REEL_MS); // the letter waits to be read
     };
     img.onload = go;
     img.onerror = go; // a missing photo shouldn't stop the show
-    img.src = photoUrl(s.path);
+    img.src = slideSrc(s);
     $("reelStage").insertBefore(img, $("reelStage").querySelector(".reel-cap"));
     const next = reel[(reelAt + 1) % reel.length];
-    if (next) new Image().src = photoUrl(next.path); // warm the next one
+    if (next) new Image().src = slideSrc(next); // warm the next one
+    $("reelStage").classList.toggle("finale", !s.k); // the collage and letter carry their own words
+    if (!s.k) { $("reelNote").dataset.k = ""; return reelCount(); }
     const [y, m, d] = s.k.split("-").map(Number);
     $("reelDate").textContent = new Date(y, m - 1, d).toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
     // same day's second photo keeps the note still; a new day pops it in
@@ -1221,11 +1237,27 @@
       $("reelNote").dataset.k = s.k;
       $("reelNote").classList.remove("fresh"); void $("reelNote").offsetWidth; $("reelNote").classList.add("fresh");
     }
+    reelCount();
+  }
+  function reelCount() {
     $("reelCount").textContent = `${reelAt + 1} / ${reel.length}`;
     $("reelBar").style.width = ((reelAt + 1) / reel.length) * 100 + "%";
   }
 
+  // swipe left for the next photo, right for the one before
+  let swipeX = null, swiped = false;
+  $("reelStage").addEventListener("pointerdown", (e) => { swipeX = e.clientX; swiped = false; });
+  $("reelStage").addEventListener("pointerup", (e) => {
+    if (swipeX === null) return;
+    const dx = e.clientX - swipeX;
+    swipeX = null;
+    if (Math.abs(dx) < 40) return; // a tap, handled by click below
+    swiped = true;
+    showSlide(reelAt + (dx < 0 ? 1 : -1));
+  });
+  $("reelStage").addEventListener("pointercancel", () => { swipeX = null; });
   $("reelStage").addEventListener("click", (e) => {
+    if (swiped) { swiped = false; return; }
     const r = $("reelStage").getBoundingClientRect();
     showSlide(reelAt + (e.clientX - r.left < r.width / 3 ? -1 : 1)); // left third goes back
   });

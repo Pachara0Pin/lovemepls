@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ไปเชียงใหม่กัน 🚗💕</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#fff5f8">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff5f8;
+    --card: #ffffff;
+    --pink: #ff5c8a;
+    --pink-soft: #ffd1de;
+    --text: #4a2b36;
+    --muted: #a27d89;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: "Mali", system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 16px 16px 48px;
+  }
+  main { width: 100%; max-width: 520px; }
+  a { color: inherit; }
+  .back { display: inline-block; text-decoration: none; color: var(--muted); font-weight: 600; padding: 6px 2px; }
+
+  .hero { text-align: center; padding: 18px 0 8px; }
+  .hero .em { font-size: 3.4rem; line-height: 1; }
+  .hero h1 { font-size: 2rem; margin: 10px 0 2px; }
+  .hero p { margin: 0; color: var(--muted); }
+  .hero .who { margin-top: 8px; color: var(--text); font-weight: 700; }
+
+  /* day picker: sticks to the top while scrolling */
+  .chips {
+    position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; overflow-x: auto;
+    padding: 12px 2px; margin: 8px -2px 4px; background: var(--bg); scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips a {
+    flex: none; text-decoration: none; background: var(--card); border-radius: 99px; padding: 8px 14px;
+    font-size: .9rem; font-weight: 600; box-shadow: 0 4px 12px rgba(255, 92, 138, .12); white-space: nowrap;
+  }
+  .chips a.on { background: var(--pink); color: #fff; }
+
+  .day {
+    background: var(--card); border-radius: 24px; padding: 20px; margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(255, 92, 138, .12); scroll-margin-top: 64px;
+    border-top: 8px solid var(--accent);
+  }
+  .day header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .day header .em { font-size: 2.2rem; width: 52px; height: 52px; display: grid; place-items: center;
+    background: var(--accent); border-radius: 16px; flex: none; }
+  .day header small { display: block; color: var(--pink); font-weight: 700; font-size: .85rem; }
+  .day header h2 { margin: 0; font-size: 1.3rem; }
+
+  .steps { list-style: none; margin: 0; padding: 0; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 58px; top: 12px; bottom: 12px; width: 2px; background: var(--pink-soft); }
+  .steps li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; position: relative; }
+  .steps .time { width: 46px; flex: none; text-align: right; font-weight: 700; color: var(--pink); font-size: .85rem; padding-top: 4px; }
+  .steps .dot { width: 26px; height: 26px; flex: none; display: grid; place-items: center; font-size: 1rem;
+    background: var(--card); border-radius: 50%; position: relative; z-index: 1; }
+  .steps b { display: block; font-size: 1rem; }
+  .steps span { display: block; color: var(--muted); font-size: .85rem; line-height: 1.4; }
+  .steps .map { display: inline-block; margin-top: 3px; font-size: .8rem; color: var(--pink); text-decoration: none; font-weight: 600; }
+
+  .note { background: var(--card); border-radius: 24px; padding: 18px 20px; margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(255, 92, 138, .12); }
+  .note h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .note ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+  .end { text-align: center; font-size: 1.2rem; font-weight: 700; margin: 24px 0 8px; }
+  .end span { display: block; font-size: 2.4rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← กลับหน้าหลัก</a>
+
+  <section class="hero">
+    <div class="em">🚗💕</div>
+    <h1>ไปเชียงใหม่กัน</h1>
+    <p>29 ธ.ค. 69 – 2 ม.ค. 70<br>5 วัน 4 คืน · ขับรถไป</p>
+    <p class="who">เจมส์ 🐻 + คิตตี้ 🐱</p>
+  </section>
+
+  <nav class="chips" id="chips"></nav>
+  <div id="days"></div>
+
+  <section class="note">
+    <h3>⚠️ เช็คก่อนไป</h3>
+    <ul>
+      <li>เวทีเคาท์ดาวน์ที่ประตูท่าแพปีนี้ยังไม่ประกาศรายละเอียด ปีที่แล้วมีเวที 18:00–เที่ยงคืน กับพลุบนสะพานนวรัฐ</li>
+      <li>คืน 31 ถนนรอบท่าแพปิดหรือรถติดมาก ทิ้งรถไว้ที่พักแล้วเรียก Grab หรือเดินไป</li>
+      <li>เวลาเปิดปิดร้านช่วงปีใหม่อาจเปลี่ยน ดูเพจร้านหรือ Google Maps ก่อนไป</li>
+      <li>เชียงดาวกับวัดถ้ำผาปล่องตอนเช้ามืดหนาวมาก เอาเสื้อกันหนาวหนาๆ ไปด้วย</li>
+      <li>วันที่ 2 ม.ค. คนกลับกรุงเทพฯ พร้อมกัน ออกเดินทางให้ไม่เกิน 10 โมง</li>
+    </ul>
+  </section>
+
+  <p class="end"><span>💕</span>ทริปหน้าไปไหนดี?</p>
+</main>
+
+<script>
+  // [time, emoji, title, note, place to look up on Google Maps (optional)]
+  const DAYS = [
+    { date: "อังคาร 29 ธ.ค.", short: "29 ธ.ค.", title: "ถึงเชียงใหม่", em: "🚗", accent: "#ffd9e3", steps: [
+      ["03:00", "🌙", "ออกจากบ้าน", "สลับกันขับนะ"],
+      ["07:00", "🍳", "แวะกินข้าวเช้า", "ยืดเส้นยืดสาย"],
+      ["12:00", "🍜", "ข้าวซอยแม่มณี / แม่สาย", "ได้ Bib Gourmand ทั้งคู่ อยู่แถวช้างเผือก เปิดถึงบ่ายๆ", "ข้าวซอยแม่มณี เชียงใหม่"],
+      ["14:00", "😴", "เช็คอิน แล้วงีบ", ""],
+      ["16:30", "🧁", "คาเฟ่ Khagee", "นิมมานซอย 17 ร้านเล็กโทนพาสเทล ปิดวันจันทร์", "Khagee Cafe Chiang Mai"],
+      ["18:30", "🍛", "ตองเต็มโต๊ะ", "อาหารเหนือ แล้วเดินเล่นนิมมาน", "ตองเต็มโต๊ะ เชียงใหม่"],
+    ] },
+    { date: "พุธ 30 ธ.ค.", short: "30 ธ.ค.", title: "ไปนอนเชียงดาว", em: "🏔️", accent: "#dff0dc", steps: [
+      ["09:00", "🚗", "ขับขึ้นเชียงดาว", "ประมาณ 1.5 ชม. ร้านส่วนใหญ่อยู่ถนนบ้านถ้ำ"],
+      ["11:00", "🕯️", "ถ้ำเชียงดาว", "ถ้ำหินปูน หินงอกหินย้อย พระพุทธรูปเยอะ", "ถ้ำเชียงดาว"],
+      ["13:00", "🫓", "Lisu Cafe", "โรตี + กาแฟ ระเบียงวิวดอยหลวง", "Lisu Cafe Chiang Dao"],
+      ["15:30", "🌾", "Hey now Chiang Dao", "สวนสวย ค่าเข้าคนละ 50 บาท ปิด 17:30", "Hey now Chiang Dao Stay"],
+      ["18:00", "🍲", "ข้าวเย็นที่ Malee's", "", "Malee's Nature Lovers Bungalows Chiang Dao"],
+      ["คืนนี้", "🧣", "นอนเชียงดาว", "หนาวกว่าในเมือง กอดกันแน่นๆ"],
+    ] },
+    { date: "พฤหัส 31 ธ.ค.", short: "31 ธ.ค.", title: "ทะเลหมอก + เคาท์ดาวน์", em: "✨", accent: "#e5dcf5", steps: [
+      ["05:30", "☁️", "วัดถ้ำผาปล่อง", "บันได 500 ขั้น ประมาณ 30 นาที ดูทะเลหมอก", "วัดถ้ำผาปล่อง"],
+      ["08:30", "☕", "ข้าวเช้าที่คาเฟ่", ""],
+      ["11:00", "🚗", "ขับกลับเข้าเมือง", ""],
+      ["13:00", "😴", "งีบเก็บแรง", "คืนนี้ยาว"],
+      ["17:00", "🍽️", "ข้าวเย็นเร็วหน่อย", "ก่อนคนจะเยอะ"],
+      ["20:00", "🏯", "ประตูท่าแพ", "ทิ้งรถไว้ที่พัก เรียก Grab ไป", "ประตูท่าแพ"],
+      ["00:00", "🥂", "พลุสะพานนวรัฐ", "สวัสดีปีใหม่นะ 💕", "สะพานนวรัฐ เชียงใหม่"],
+    ] },
+    { date: "ศุกร์ 1 ม.ค.", short: "1 ม.ค.", title: "ไหว้พระรับปีใหม่", em: "🛕", accent: "#ffe6cc", steps: [
+      ["10:30", "🥞", "บรันช์สบายๆ", ""],
+      ["13:00", "🛕", "พระธาตุดอยสุเทพ", "ไหว้พระรับปีใหม่ด้วยกัน", "วัดพระธาตุดอยสุเทพ"],
+      ["15:00", "🏡", "No.39 Cafe", "กระท่อมไม้ริมสระสีฟ้า มีคิวถ่ายรูป", "No.39 Cafe Chiang Mai"],
+      ["18:00", "🕯️", "เฮือนเพ็ญ", "อาหารเหนือ ไฟสลัวโรแมนติก คนเยอะ ไปเร็ว", "เฮือนเพ็ญ เชียงใหม่"],
+    ] },
+    { date: "เสาร์ 2 ม.ค.", short: "2 ม.ค.", title: "กลับบ้าน", em: "🏠", accent: "#d9ecf7", steps: [
+      ["07:30", "🧺", "ตลาดจริงใจ", "เปิดเช้าเสาร์–อาทิตย์ ของฝาก + กาแฟ", "ตลาดจริงใจ เชียงใหม่"],
+      ["10:00", "🚗", "ออกเดินทางกลับ", "ออกเช้า รถจะได้ไม่ติด"],
+    ] },
+  ];
+
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+
+  document.getElementById("chips").innerHTML = DAYS.map((d, i) =>
+    `<a href="#d${i}" data-i="${i}">${d.em} ${esc(d.short)}</a>`).join("");
+  document.getElementById("days").innerHTML = DAYS.map((d, i) => `
+    <section class="day" id="d${i}" style="--accent:${d.accent}">
+      <header><div class="em">${d.em}</div><div><small>วันที่ ${i + 1} · ${esc(d.date)}</small><h2>${esc(d.title)}</h2></div></header>
+      <ol class="steps">${d.steps.map(([time, em, title, note, place]) => `
+        <li><div class="time">${esc(time)}</div><div class="dot">${em}</div><div>
+          <b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ""}
+          ${place ? `<a class="map" href="${mapUrl(place)}" target="_blank" rel="noopener">📍 ดูแผนที่</a>` : ""}
+        </div></li>`).join("")}
+      </ol>
+    </section>`).join("");
+
+  // light up the chip of the day on screen
+  const chips = [...document.querySelectorAll("#chips a")];
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const i = +e.target.id.slice(1);
+    chips.forEach((c, j) => c.classList.toggle("on", j === i));
+    const bar = chips[i].parentElement; // keep the lit chip in view without moving the page
+    bar.scrollTo({ left: chips[i].offsetLeft - 8, behavior: "smooth" });
+  }), { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll(".day").forEach((s) => io.observe(s));
+</script>
+</body>
+</html>
