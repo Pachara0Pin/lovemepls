@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ไดอารี่ของเจมส์ 📔</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#fff5f8">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff5f8;
+    --card: #ffffff;
+    --pink: #ff5c8a;
+    --pink-soft: #ffd1de;
+    --text: #4a2b36;
+    --muted: #a27d89;
+    --james: #5b7fe0;
+    --james-soft: #dde6ff;
+    --kitty-soft: #ffd1de;
+    --paper: #fffaf3;
+    --line: #f4e4d6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: "Mali", system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 16px 16px 48px;
+  }
+  main { width: 100%; max-width: 520px; }
+  button {
+    font: inherit; font-weight: 600; border: none; border-radius: 16px;
+    padding: 12px 14px; background: var(--pink-soft); color: var(--text);
+    cursor: pointer; transition: transform .1s;
+  }
+  button:active { transform: scale(.96); }
+  button.main { background: var(--pink); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .card { background: var(--card); border-radius: 24px; padding: 20px; box-shadow: 0 8px 24px rgba(255, 92, 138, .12); margin-bottom: 16px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .top a { color: var(--text); text-decoration: none; font-weight: 600; background: var(--pink-soft); padding: 6px 14px; border-radius: 99px; font-size: .9rem; }
+  .top .me { padding: 6px 12px; border-radius: 99px; font-size: .85rem; background: var(--card); box-shadow: 0 4px 12px rgba(255, 92, 138, .12); }
+  h1 { text-align: center; font-size: 1.5rem; margin: 4px 0 2px; }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 16px; font-size: .9rem; }
+  .nw { white-space: nowrap; }
+  .sync { text-align: center; color: var(--muted); font-size: .75rem; min-height: 1em; margin: 6px 0 0; }
+
+  /* ---- writing (James only) ---- */
+  .write h2 { font-size: 1rem; margin: 0 0 10px; }
+  .write textarea {
+    width: 100%; min-height: 150px; resize: vertical; font: inherit; font-size: 1rem; color: var(--text);
+    border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; outline: none;
+    background: var(--paper) repeating-linear-gradient(transparent 0 31px, var(--line) 31px 32px);
+    background-attachment: local; line-height: 32px;
+  }
+  .write textarea:focus { border-color: var(--pink-soft); }
+  .feels { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; align-items: center; }
+  .feels span { color: var(--muted); font-size: .85rem; margin-right: 2px; }
+  .feels button { font-size: 1.3rem; padding: 4px 8px; background: none; border-radius: 12px; }
+  .feels button.on { background: var(--pink-soft); }
+  .write .main { width: 100%; font-size: 1.05rem; padding: 14px; }
+
+  /* ---- the pages ---- */
+  .entry {
+    background: var(--paper); border-radius: 20px; padding: 16px 18px 14px; margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(255, 92, 138, .10); position: relative;
+    border-left: 6px solid var(--james-soft);
+  }
+  .entry.new::after {
+    content: "ใหม่"; position: absolute; top: -7px; right: 14px; background: var(--pink); color: #fff;
+    font-size: .7rem; font-weight: 700; padding: 1px 9px; border-radius: 99px;
+  }
+  .entry .head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .entry .day { font-weight: 700; }
+  .entry .time { color: var(--muted); font-size: .78rem; }
+  .entry .feel { margin-left: auto; font-size: 1.4rem; line-height: 1; }
+  .entry .body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+  .entry .sign { text-align: right; color: var(--muted); font-size: .85rem; margin-top: 6px; }
+  .entry .foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .entry .love { background: var(--kitty-soft); padding: 8px 14px; font-size: .9rem; }
+  .entry .loved { color: var(--pink); font-size: .85rem; font-weight: 600; }
+  .entry .waiting { color: var(--muted); font-size: .8rem; }
+  .entry .del { margin-left: auto; background: none; color: var(--muted); font-weight: 400; font-size: .8rem; padding: 6px 8px; }
+  .empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+  .empty div { font-size: 2.6rem; }
+
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+  @keyframes beat { 30% { transform: scale(1.35); } 60% { transform: scale(.95); } }
+  .entry .loved.just { display: inline-block; animation: beat .6s ease; }
+
+  .win {
+    position: fixed; inset: 0; z-index: 20; background: rgba(74, 43, 54, .35);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .win.show { display: flex; }
+  .who .card { text-align: center; width: 100%; max-width: 340px; animation: pop .4s ease; }
+  .who .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .who .pick button { font-size: 1.05rem; padding: 18px 8px; }
+  .who .pick i { display: block; font-style: normal; font-size: 2.4rem; }
+  .who .pick .james { background: var(--james-soft); }
+  .who .pick .kitty { background: var(--kitty-soft); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40;
+    background: var(--text); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: .9rem;
+    animation: pop .3s ease; max-width: calc(100% - 32px); text-align: center;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a href="index.html">‹ หัวใจ</a>
+    <button class="me" id="meBtn"></button>
+  </div>
+  <h1>ไดอารี่ของเจมส์ 📔</h1>
+  <p class="sub"><span class="nw">เรื่องราวแต่ละวัน</span> <span class="nw">ที่เจมส์อยากเล่าให้คิตตี้ฟัง</span></p>
+
+  <section class="card write" id="write" hidden>
+    <h2>✍️ วันนี้เป็นยังไงบ้าง</h2>
+    <textarea id="text" maxlength="4000" placeholder="เล่าให้คิตตี้ฟังหน่อย วันนี้ทำอะไรมาบ้าง…"></textarea>
+    <div class="feels" id="feels"><span>วันนี้รู้สึก</span></div>
+    <button class="main" id="save">บันทึกให้คิตตี้อ่าน 📔</button>
+  </section>
+
+  <div id="list"></div>
+  <p class="sync" id="sync"></p>
+</main>
+
+<div class="win who" id="whoBox">
+  <div class="card">
+    <div style="font-size:3rem">📔</div>
+    <h2 style="margin:4px 0">ใครกำลังใช้อยู่น้า?</h2>
+    <p class="sub" style="margin:0">เลือกครั้งเดียว เครื่องนี้จะจำไว้</p>
+    <div class="pick">
+      <button class="james" data-me="james"><i>🐻</i>เจมส์</button>
+      <button class="kitty" data-me="kitty"><i>🐱</i>คิตตี้</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  const SUPABASE_URL = "https://lelufonkscrioecwmrfm.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_VWysRxe-FcaDqQSYzF2I5g_hsP9mUgQ"; // public key — same as index.html
+  const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+  const PEOPLE = { james: { name: "เจมส์", icon: "🐻" }, kitty: { name: "คิตตี้", icon: "🐱" } };
+  const FEELS = ["😊", "🥰", "😌", "😴", "😮‍💨", "😔", "🥺", "💪"];
+  const ME_KEY = "lovemepls-me";            // shared with jars.html
+  const CACHE_KEY = "lovemepls-diary";
+  const SEEN_KEY = "lovemepls-diary-seen";  // newest entry id Kitty has seen
+  const DRAFT_KEY = "lovemepls-diary-draft";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const dayOf = (t) => new Date(t).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "short" });
+  const timeOf = (t) => new Date(t).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น.";
+
+  let me = load(ME_KEY, null);
+  let entries = load(CACHE_KEY, []);
+  let seenAt = load(SEEN_KEY, 0);   // what Kitty had seen before this visit: entries after it get "ใหม่"
+  let feel = null;
+  let busy = 0;
+  let justLoved = null;
+
+  function setStatus(t) { $("sync").textContent = t; }
+  function toast(t) {
+    const el = document.createElement("div");
+    el.className = "toast"; el.textContent = t;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  // ---------- drawing ----------
+  function renderMe() {
+    $("meBtn").textContent = me ? `${PEOPLE[me].icon} ${PEOPLE[me].name}` : "เลือกว่าเป็นใคร";
+    $("write").hidden = me !== "james";
+  }
+
+  function renderFeels() {
+    $("feels").innerHTML = "<span>วันนี้รู้สึก</span>" +
+      FEELS.map((f) => `<button data-feel="${f}" class="${f === feel ? "on" : ""}">${f}</button>`).join("");
+  }
+
+  function renderList() {
+    if (!entries.length) {
+      $("list").innerHTML = `<div class="card empty"><div>📔</div>${me === "james"
+        ? "ยังไม่มีเรื่องเล่าเลย<br>เขียนหน้าแรกให้คิตตี้อ่านกันเถอะ"
+        : "ยังไม่มีเรื่องเล่าเลย<br>เดี๋ยวเจมส์มาเล่าให้ฟังนะ 🤍"}</div>`;
+      return;
+    }
+    $("list").innerHTML = entries.map((e) => {
+      const isNew = me === "kitty" && e.id > seenAt && !e.loved_at;
+      let foot;
+      if (me === "kitty") {
+        foot = e.loved_at
+          ? `<span class="loved ${justLoved === e.id ? "just" : ""}">💗 อ่านแล้ว รักนะ</span>`
+          : `<button class="love" data-love="${e.id}">💗 อ่านแล้ว</button>`;
+      } else {
+        foot = e.loved_at
+          ? `<span class="loved ${justLoved === e.id ? "just" : ""}">💗 คิตตี้อ่านแล้ว</span>`
+          : `<span class="waiting">ยังไม่ได้กดหัวใจ</span>`;
+        if (me === "james") foot += `<button class="del" data-del="${e.id}">ลบ</button>`;
+      }
+      return `<article class="entry ${isNew ? "new" : ""}">
+        <div class="head"><span class="day">${esc(dayOf(e.created_at))}</span>
+          <span class="time">${esc(timeOf(e.created_at))}</span>
+          ${e.feel ? `<span class="feel">${esc(e.feel)}</span>` : ""}</div>
+        <div class="body">${esc(e.body)}</div>
+        <div class="sign">— เจมส์ 🐻</div>
+        <div class="foot">${foot}</div>
+      </article>`;
+    }).join("");
+  }
+
+  function render() { renderMe(); renderList(); }
+
+  // ---------- data ----------
+  async function loadAll() {
+    setStatus("☁️ กำลังซิงก์…");
+    const { data, error } = await db.from("diary").select("*").order("id", { ascending: false });
+    if (error) {
+      setStatus(error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/.test(error.message)
+        ? "⚠️ ยังไม่ได้สร้างตารางไดอารี่บนเซิร์ฟเวอร์ (รัน diary.sql ก่อนนะ)"
+        : "⚠️ ออฟไลน์ — แสดงหน้าที่เครื่องนี้เคยโหลดไว้");
+      return;
+    }
+    const before = new Map(entries.map((e) => [e.id, e]));
+    entries = data.map((r) => ({ ...r, id: Number(r.id) }));
+    store(CACHE_KEY, entries);
+    for (const e of entries) if (e.loved_at && before.get(e.id) && !before.get(e.id).loved_at) justLoved = e.id;
+    setStatus("☁️ ซิงก์แล้ว");
+    renderList();
+    justLoved = null;
+    if (me === "kitty" && entries.length) store(SEEN_KEY, entries[0].id); // next visit, these are no longer new
+  }
+
+  async function write(fn, okMsg) {
+    busy++;
+    try {
+      const { error } = await fn();
+      if (error) throw error;
+      if (okMsg) toast(okMsg);
+      await loadAll();
+      return true;
+    } catch (e) {
+      toast("😵 ส่งไม่สำเร็จ ลองใหม่อีกทีนะ");
+      return false;
+    } finally { busy--; }
+  }
+
+  async function save() {
+    const body = $("text").value.trim();
+    if (!body) return toast("เล่าอะไรสักหน่อยก่อนนะ ✍️");
+    $("save").disabled = true;
+    if (await write(() => db.from("diary").insert({ body, feel }), "บันทึกแล้ว คิตตี้อ่านได้เลย 📔")) {
+      $("text").value = ""; feel = null; renderFeels();
+      localStorage.removeItem(DRAFT_KEY);
+    }
+    $("save").disabled = false;
+  }
+
+  // ---------- events ----------
+  $("text").value = load(DRAFT_KEY, "");
+  $("text").addEventListener("input", () => store(DRAFT_KEY, $("text").value));
+  $("save").addEventListener("click", save);
+  $("feels").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-feel]");
+    if (!b) return;
+    feel = feel === b.dataset.feel ? null : b.dataset.feel;
+    renderFeels();
+  });
+  $("list").addEventListener("click", async (e) => {
+    const love = e.target.closest("[data-love]"), del = e.target.closest("[data-del]");
+    if (love) {
+      const id = Number(love.dataset.love);
+      love.disabled = true;
+      justLoved = id;
+      await write(() => db.from("diary").update({ loved_at: new Date().toISOString() }).eq("id", id).is("loved_at", null), "ส่งหัวใจให้เจมส์แล้ว 💗");
+    }
+    if (del && confirm("ลบหน้านี้ออกจากไดอารี่ใช่มั้ย?")) {
+      await write(() => db.from("diary").delete().eq("id", Number(del.dataset.del)), "ลบแล้ว");
+    }
+  });
+  $("meBtn").addEventListener("click", () => $("whoBox").classList.add("show"));
+  $("whoBox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-me]");
+    if (!b) return;
+    me = b.dataset.me; store(ME_KEY, me);
+    $("whoBox").classList.remove("show");
+    render();
+    toast(`สวัสดี ${PEOPLE[me].name} ${PEOPLE[me].icon}`);
+  });
+
+  renderFeels();
+  render();
+  if (!me) $("whoBox").classList.add("show");
+  if (!db) setStatus("⚠️ โหลดตัวซิงก์ไม่ได้ — ต้องต่อเน็ตก่อนนะ");
+  else {
+    db.channel("diary")
+      .on("postgres_changes", { event: "*", schema: "public", table: "diary" }, () => { if (!busy) loadAll(); })
+      .subscribe((s) => { if (s === "SUBSCRIBED") loadAll(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAll(); });
+  }
+</script>
+</body>
+</html>

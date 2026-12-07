@@ -55,6 +55,7 @@
   }
   .trip-link:active { transform: scale(.97); }
   .cm-link { background: linear-gradient(135deg, #b9a4f0, #8a6fe0); box-shadow: 0 8px 24px rgba(138, 111, 224, .25); }
+  .diary-link { background: linear-gradient(135deg, #8fb0ff, #5b7fe0); box-shadow: 0 8px 24px rgba(91, 127, 224, .25); }
   .jar-link { background: linear-gradient(135deg, #ff9ab6, var(--pink)); box-shadow: 0 8px 24px rgba(255, 92, 138, .25); }
   .trip-link.locked { background: var(--empty); color: var(--muted); box-shadow: none; font-weight: 600; cursor: default; }
   .trip-link.locked:active { transform: none; }
@@ -217,7 +218,7 @@
     text-align: center; font-size: .85rem; color: var(--muted); }
   /* until Kitty says she's ready, everything below the bear and the feelings card rests */
   body.locked .mood-lock { display: block; }
-  body.locked main > :not(#buddy):not(#moodCard) { opacity: .35; filter: grayscale(.5); pointer-events: none; user-select: none; }
+  body.locked main > :not(#buddy):not(#moodCard):not(.diary-link) { opacity: .35; filter: grayscale(.5); pointer-events: none; user-select: none; }
 
   .win {
     position: fixed; inset: 0; display: none;
@@ -621,6 +622,7 @@
     <p class="mood-now" id="moodNow"></p>
     <p class="mood-lock">🔒 ส่วนอื่นจะเปิดเมื่อคิตตี้อยากกลับมารักกันแล้วนะ</p>
   </section>
+  <a class="card trip-link diary-link" href="diary.html">📔 ไดอารี่ของเจมส์</a>
 
   <section class="card">
     <div class="count"><b id="total">0</b> <span>/ 100 hearts</span></div>
