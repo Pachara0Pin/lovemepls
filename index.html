@@ -1569,7 +1569,8 @@
         try { localStorage.setItem(MOOD_KEY, JSON.stringify(mood)); } catch (e) {}
         renderMood();
         if (row.mood === "talk") setReady(true, !moodWriting);
-        if (!moodWriting && MOODS[row.mood]) react(MOODS[row.mood][2], `คิตตี้บอกว่า ${MOODS[row.mood][1]} ${MOODS[row.mood][0]}`, 5000);
+        // the bear answers her feeling (never repeats what she tapped), on both phones
+        if (MOODS[row.mood]) react(MOODS[row.mood][2], MOODS[row.mood][3], 5000);
       })
       .subscribe();
     db.channel("memories")
