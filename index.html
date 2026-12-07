@@ -196,6 +196,7 @@
   .reel-stage.finale .reel-cap { display: none; }
   .reel-stage img.whole { object-fit: contain; animation: none; }
   .reel-foot { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .reel-foot .nw { white-space: nowrap; }
   .reel-foot button { width: 100%; font-size: 1.1rem; padding: 16px; box-shadow: 0 8px 24px rgba(255, 92, 138, .4); animation: beat 1.6s ease-in-out infinite; }
 
   .win {
@@ -728,7 +729,7 @@
   <div class="reel-stage" id="reelStage">
     <div class="reel-cap"><b id="reelDate"></b><p id="reelNote"></p></div>
   </div>
-  <div class="reel-foot"><button class="main" id="reelLove">กลับมารักกันได้มั้ย 🥺</button></div>
+  <div class="reel-foot"><button class="main" id="reelLove"><span class="nw">กลับมาเป็นความรักให้กันและกัน</span> <span class="nw">ได้มั้ย 🥺</span></button></div>
 </div>
 
 <div class="win" id="photoBox">
