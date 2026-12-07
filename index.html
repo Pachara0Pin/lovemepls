@@ -161,6 +161,37 @@
   .photo-btns button { padding: 12px 20px; }
   h2 { font-size: 1rem; margin: 0 0 8px; }
 
+  /* ---- slideshow of every calendar photo, shown when the app opens ---- */
+  #reel {
+    position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column;
+    background: #1c0b12; color: #fff;
+  }
+  #reel.show { display: flex; animation: fade .5s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .reel-top { padding: calc(12px + env(safe-area-inset-top)) 16px 10px; }
+  .reel-top .row { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; }
+  .reel-top b { font-size: 1rem; }
+  .reel-top span { opacity: .7; }
+  .reel-bar { height: 3px; background: rgba(255, 255, 255, .25); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .reel-bar div { height: 100%; width: 0; background: #fff; transition: width .5s ease; }
+  .reel-stage { flex: 1; position: relative; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .reel-stage img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transition: opacity .9s ease;
+  }
+  .reel-stage img.on { opacity: 1; animation: drift 6s ease-out forwards; }
+  @keyframes drift { from { transform: scale(1.12) translate(1.5%, 1%); } to { transform: scale(1); } }
+  .reel-cap {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 20px 18px; pointer-events: none;
+    background: linear-gradient(transparent, rgba(20, 6, 12, .85));
+  }
+  .reel-cap b { display: block; font-size: .9rem; opacity: .85; }
+  .reel-cap p { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .reel-cap p.fresh { animation: pop .5s ease; }
+  .reel-foot { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .reel-foot button { width: 100%; font-size: 1.1rem; padding: 16px; box-shadow: 0 8px 24px rgba(255, 92, 138, .4); animation: beat 1.6s ease-in-out infinite; }
+
   .win {
     position: fixed; inset: 0; display: none;
     align-items: center; justify-content: center;
@@ -682,6 +713,17 @@
   </div>
 </div>
 
+<div id="reel" aria-modal="true" role="dialog" aria-label="ความทรงจำของเรา">
+  <div class="reel-top">
+    <div class="row"><b>ความทรงจำของเรา 💕</b><span id="reelCount"></span></div>
+    <div class="reel-bar"><div id="reelBar"></div></div>
+  </div>
+  <div class="reel-stage" id="reelStage">
+    <div class="reel-cap"><b id="reelDate"></b><p id="reelNote"></p></div>
+  </div>
+  <div class="reel-foot"><button class="main" id="reelLove">กลับมารักกันได้มั้ย 🥺</button></div>
+</div>
+
 <div class="win" id="photoBox">
   <img id="photoBig" alt="">
   <div class="photo-btns">
@@ -1136,12 +1178,74 @@
     }
   }
 
+  // ---------- slideshow of every calendar photo, oldest first, shown once each time the app opens ----------
+  const REEL_MS = 4500;
+  let reel = [], reelAt = 0, reelTimer = null, reelDone = false;
+  const reelSlides = () => Object.keys(memories).sort()
+    .flatMap((k) => (memories[k].photos || []).map((path) => ({ k, path, note: memories[k].note })));
+
+  function openReel() {
+    if (reelDone) return;
+    reel = reelSlides();
+    if (!reel.length) return;
+    reelDone = true; // once per visit, even before the button is pressed
+    reelAt = 0;
+    $("reel").classList.add("show");
+    document.body.style.overflow = "hidden";
+    showSlide(0);
+  }
+
+  function showSlide(i) {
+    clearTimeout(reelTimer);
+    reelAt = (i + reel.length) % reel.length;
+    const s = reel[reelAt];
+    const img = new Image();
+    img.alt = "";
+    const go = () => {
+      img.classList.add("on");
+      // drop older photos once this one has faded in
+      setTimeout(() => $("reelStage").querySelectorAll("img").forEach((x) => { if (x !== img) x.remove(); }), 1000);
+      reelTimer = setTimeout(() => showSlide(reelAt + 1), REEL_MS);
+    };
+    img.onload = go;
+    img.onerror = go; // a missing photo shouldn't stop the show
+    img.src = photoUrl(s.path);
+    $("reelStage").insertBefore(img, $("reelStage").querySelector(".reel-cap"));
+    const next = reel[(reelAt + 1) % reel.length];
+    if (next) new Image().src = photoUrl(next.path); // warm the next one
+    const [y, m, d] = s.k.split("-").map(Number);
+    $("reelDate").textContent = new Date(y, m - 1, d).toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+    // same day's second photo keeps the note still; a new day pops it in
+    if ($("reelNote").dataset.k !== s.k) {
+      $("reelNote").textContent = s.note || "";
+      $("reelNote").dataset.k = s.k;
+      $("reelNote").classList.remove("fresh"); void $("reelNote").offsetWidth; $("reelNote").classList.add("fresh");
+    }
+    $("reelCount").textContent = `${reelAt + 1} / ${reel.length}`;
+    $("reelBar").style.width = ((reelAt + 1) / reel.length) * 100 + "%";
+  }
+
+  $("reelStage").addEventListener("click", (e) => {
+    const r = $("reelStage").getBoundingClientRect();
+    showSlide(reelAt + (e.clientX - r.left < r.width / 3 ? -1 : 1)); // left third goes back
+  });
+  $("reelLove").addEventListener("click", () => {
+    clearTimeout(reelTimer);
+    $("reel").classList.remove("show");
+    $("reelStage").querySelectorAll("img").forEach((x) => x.remove());
+    document.body.style.overflow = "";
+    floatHearts(6);
+    react("love", "รักกันเหมือนเดิมนะ 🥰", 4000);
+  });
+
   async function loadMemories() {
     const { data, error } = await db.from("memories").select("day, note, photos");
     if (error) return;
     memories = Object.fromEntries(data.map((r) => [r.day, { note: r.note || "", photos: r.photos || [] }]));
     saveMemories();
     renderCalendar();
+    if ($("reel").classList.contains("show")) reel = reelSlides(); // pick up photos added meanwhile
+    else openReel();
     if (openKey && !draft && $("dayBox").classList.contains("show")) drawDay();
   }
 
@@ -1373,7 +1477,7 @@
   wear(outfit);
   render();
   $("days").hidden = !db; // photos need the shared server
-  if (db) { renderCalendar(); listen(); }
+  if (db) { renderCalendar(); listen(); openReel(); } // photos this device saw last time play straight away
   else if (SUPABASE_URL) setStatus("⚠️ Couldn't load the sync library — hearts are only saved on this device");
 </script></body>
 </html>
