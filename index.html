@@ -121,6 +121,9 @@
   .letter input { text-align: center; letter-spacing: .3em; }
   .letter textarea:focus, .letter input:focus { outline: none; border-color: var(--pink); }
   .letter .note { background: var(--pink-soft); border-radius: 16px; padding: 14px; font-size: 1.05rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .letter .wait-note { text-align: left; line-height: 1.7; }
+  .letter .wait-note span { white-space: nowrap; }
+  .wait-sign { margin: 12px 0 16px; text-align: right; font-weight: 700; color: var(--pink); }
   .letter .note.none { background: none; color: var(--muted); font-style: italic; }
   .letter .when { color: var(--muted); font-size: .8rem; }
   .log .empty { color: var(--muted); justify-content: center; border: none; }
@@ -723,6 +726,16 @@
   </div>
 </div>
 
+<div class="win letter" id="waitBox" role="dialog" aria-modal="true" aria-label="ที่รักครับ">
+  <div class="card">
+    <div class="big">🤍</div>
+    <h2>ที่รักครับ</h2>
+    <p class="note wait-note" id="waitNote">เราไม่ได้กดดันหรือจี้อะไรเทอเลยนะ เราให้เวลาเทอได้เต็มที่เลย จริงๆอยากทักไปอยากโทรไปหา แต่ให้เวลากัน เคารพการตัดสินใจกัน แต่เรายังรักเทออยู่ตลอดเวลานะ</p>
+    <p class="wait-sign">รักเทอนะครับ 💗</p>
+    <button class="main" id="waitClose">บอกความรู้สึกตัวเองได้เลยนะ</button>
+  </div>
+</div>
+
 <div class="win letter" id="seeBox">
   <div class="card">
     <div class="big" id="seeEmoji"></div>
@@ -1301,8 +1314,15 @@
   // no pressure: Kitty can close the show without saying yes
   $("reelLater").addEventListener("click", () => {
     closeReel();
-    react("content", "ไม่เป็นไรนะ รอได้เสมอ 🤍", 5000);
     tellMood("think");
+    $("waitBox").classList.add("show");
+  });
+  // Thai has no spaces between words: only break the letter where it has a space
+  $("waitNote").innerHTML = $("waitNote").textContent.split(" ").map((w) => `<span>${w}</span>`).join(" ");
+  // closing the letter leads her to the feelings card
+  $("waitClose").addEventListener("click", () => {
+    $("waitBox").classList.remove("show");
+    $("moodCard").scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
   // ---------- how Kitty feels right now: saved to Supabase, James gets a LINE message ----------
