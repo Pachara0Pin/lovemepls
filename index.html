@@ -1229,13 +1229,14 @@
   // ---------- slideshow of every calendar photo, oldest first, shown once each time the app opens ----------
   const REEL_MS = 4500;
   let reel = [], reelAt = 0, reelTimer = null, reelDone = false;
-  // our 9-photo collage, then James's letter, close the show after the last calendar photo
-  const FINALE = [{ src: "us-collage.webp" }, { src: "love-letter.webp", hold: true }];
+  // James's letter opens the show (it waits to be read), our 9-photo collage closes it
+  const OPENING = [{ src: "love-letter.webp", hold: true }];
+  const FINALE = [{ src: "us-collage.webp" }];
   const slideSrc = (s) => s.src || photoUrl(s.path);
   const reelSlides = () => {
     const photos = Object.keys(memories).sort()
       .flatMap((k) => (memories[k].photos || []).map((path) => ({ k, path, note: memories[k].note })));
-    return photos.length ? photos.concat(FINALE) : [];
+    return photos.length ? OPENING.concat(photos, FINALE) : [];
   };
 
   function openReel() {
