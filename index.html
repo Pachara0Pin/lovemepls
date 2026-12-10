@@ -55,7 +55,14 @@
   }
   .trip-link:active { transform: scale(.97); }
   .cm-link { background: linear-gradient(135deg, #b9a4f0, #8a6fe0); box-shadow: 0 8px 24px rgba(138, 111, 224, .25); }
-  .diary-link { background: linear-gradient(135deg, #8fb0ff, #5b7fe0); box-shadow: 0 8px 24px rgba(91, 127, 224, .25); }
+  .diary-link { background: linear-gradient(135deg, #8fb0ff, #5b7fe0); box-shadow: 0 8px 24px rgba(91, 127, 224, .25); position: relative; }
+  .diary-link .badge {
+    position: absolute; top: -9px; right: -10px; background: var(--pink); color: #fff;
+    font-size: .72rem; padding: 2px 9px; border-radius: 99px; border: 2px solid #fff;
+    box-shadow: 0 4px 10px rgba(255, 92, 138, .35); animation: badge 1.6s ease-in-out infinite;
+  }
+  .diary-link .badge[hidden] { display: none; }
+  @keyframes badge { 50% { transform: scale(1.12); } }
   .jar-link { background: linear-gradient(135deg, #ff9ab6, var(--pink)); box-shadow: 0 8px 24px rgba(255, 92, 138, .25); }
   .trip-link.locked { background: var(--empty); color: var(--muted); box-shadow: none; font-weight: 600; cursor: default; }
   .trip-link.locked:active { transform: none; }
@@ -624,7 +631,7 @@
     <p class="mood-now" id="moodNow"></p>
     <p class="mood-lock">🔒 ส่วนอื่นจะเปิดเมื่อคิตตี้อยากกลับมารักกันแล้วนะ</p>
   </section>
-  <a class="card trip-link diary-link" href="diary.html">📔 ไดอารี่ของเจมส์</a>
+  <a class="card trip-link diary-link" href="diary.html">📔 ไดอารี่ของเจมส์<span class="badge" id="diaryNew" hidden></span></a>
 
   <section class="card">
     <div class="count"><b id="total">0</b> <span>/ 100 hearts</span></div>
@@ -1547,9 +1554,21 @@
     loadCoupons();
     loadMemories();
     loadMood();
+    loadDiaryNew();
   }
 
   // live updates: hearts given or taken back on another device show up here straight away
+  // pages of James's diary that Kitty hasn't opened yet (diary.html keeps the newest id she has seen)
+  async function loadDiaryNew() {
+    const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+    const badge = $("diaryNew");
+    if (read("lovemepls-me", null) === "james") return (badge.hidden = true); // James wrote them himself
+    const { count, error } = await db.from("diary").select("id", { count: "exact", head: true }).gt("id", read("lovemepls-diary-seen", 0));
+    if (error) return; // no diary table yet: just no badge
+    badge.textContent = count > 1 ? `ใหม่ ${count}` : "ใหม่";
+    badge.hidden = !count;
+  }
+
   function listen() {
     db.channel("hearts")
       .on("postgres_changes", { event: "*", schema: "public", table: "hearts" }, ({ eventType, new: row, old }) => {
@@ -1591,6 +1610,11 @@
         react("love", "Kitty used a coupon! It's a date 🥰", 3500);
       })
       .subscribe();
+    db.channel("diary")
+      .on("postgres_changes", { event: "*", schema: "public", table: "diary" }, () => loadDiaryNew())
+      .subscribe();
+    // coming back from the diary (back button may restore this page from cache): she has read them now
+    window.addEventListener("pageshow", (e) => { if (e.persisted) loadDiaryNew(); });
     db.channel("moods")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "moods" }, ({ new: row }) => {
         mood = { mood: row.mood, at: row.created_at };
