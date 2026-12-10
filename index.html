@@ -1415,7 +1415,7 @@
     memories = Object.fromEntries(data.map((r) => [r.day, { note: r.note || "", photos: r.photos || [] }]));
     saveMemories();
     renderCalendar();
-    if ($("reel").classList.contains("show")) reel = reelSlides(); // pick up photos added meanwhile
+    if ($("reel").classList.contains("show")) { reel = reelSlides(); reelCount(); } // pick up photos added meanwhile
     else openReel();
     if (openKey && !draft && $("dayBox").classList.contains("show")) drawDay();
   }
