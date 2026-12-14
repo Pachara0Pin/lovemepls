@@ -1240,8 +1240,8 @@
   // ---------- slideshow of every calendar photo, oldest first, shown once each time the app opens ----------
   const REEL_MS = 4500;
   let reel = [], reelAt = 0, reelTimer = null, reelDone = false;
-  // James's letter opens the show (it waits to be read), our 9-photo collage closes it
-  const OPENING = [{ src: "love-letter.webp", hold: true }];
+  // James's letters open the show, newest first (each waits to be read), our 9-photo collage closes it
+  const OPENING = [{ src: "love-letter-2.webp", hold: true }, { src: "love-letter.webp", hold: true }];
   const FINALE = [{ src: "us-collage.webp" }];
   const slideSrc = (s) => s.src || photoUrl(s.path);
   const reelSlides = () => {
