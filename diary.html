@@ -62,6 +62,16 @@
   .feels button { font-size: 1.3rem; padding: 4px 8px; background: none; border-radius: 12px; }
   .feels button.on { background: var(--pink-soft); }
   .write .main { width: 100%; font-size: 1.05rem; padding: 14px; }
+  .pic-pick { display: flex; align-items: center; gap: 10px; margin: -2px 0 12px; }
+  .pic-pick label { background: var(--pink-soft); border-radius: 14px; padding: 8px 14px; font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .write.james .pic-pick label { background: var(--james-soft); }
+  .pic-pick input { display: none; }
+  .pic-pick .thumb { position: relative; }
+  .pic-pick .thumb img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; display: block; }
+  .pic-pick .thumb button { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: .7rem; background: var(--text); color: #fff; }
+  .entry .pic { display: block; width: 100%; max-height: 360px; object-fit: cover; border-radius: 14px; margin: 8px 0 2px; cursor: zoom-in; background: var(--soft); }
+  .big-pic { background: rgba(20, 10, 15, .85); }
+  .big-pic img { max-width: 100%; max-height: 100%; border-radius: 12px; }
   .write.james .main { background: var(--james); }
   .write.james .feels button.on { background: var(--james-soft); }
 
@@ -135,12 +145,18 @@
     <h2>✍️ วันนี้เป็นยังไงบ้าง</h2>
     <textarea id="text" maxlength="4000" placeholder="เล่าให้ฟังหน่อย วันนี้ทำอะไรมาบ้าง…"></textarea>
     <div class="feels" id="feels"><span>วันนี้รู้สึก</span></div>
+    <div class="pic-pick">
+      <label>📷 ใส่รูป<input type="file" id="picIn" accept="image/*"></label>
+      <div class="thumb" id="picThumb" hidden><img id="picImg" alt=""><button id="picDrop" aria-label="เอารูปออก">✕</button></div>
+    </div>
     <button class="main" id="save">บันทึกให้คิตตี้อ่าน 📔</button>
   </section>
 
   <div id="list"></div>
   <p class="sync" id="sync"></p>
 </main>
+
+<div class="win big-pic" id="bigPic"><img id="bigImg" alt=""></div>
 
 <div class="win who" id="whoBox">
   <div class="card">
@@ -182,6 +198,24 @@
   let feel = null;
   let busy = 0;
   let justLoved = null;
+  let pic = null;                   // { blob, url } picked for the page being written
+  const picUrl = (path) => db.storage.from("memories").getPublicUrl(path).data.publicUrl;
+
+  // resizes a photo so uploads stay light: longest side `max` px, as JPEG (same as the calendar)
+  function shrink(img, max, quality) {
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("encode failed"))), "image/jpeg", quality));
+  }
+  function setPic(p) {
+    if (pic) URL.revokeObjectURL(pic.url);
+    pic = p;
+    $("picThumb").hidden = !pic;
+    if (pic) $("picImg").src = pic.url;
+  }
 
   function setStatus(t) { $("sync").textContent = t; }
   function toast(t) {
@@ -231,6 +265,7 @@
         <div class="head"><span class="day">${esc(dayOf(e.created_at))}</span>
           <span class="time">${esc(timeOf(e.created_at))}</span>
           ${e.feel ? `<span class="feel">${esc(e.feel)}</span>` : ""}</div>
+        ${e.photo && db ? `<img class="pic" src="${esc(picUrl(e.photo))}" data-big alt="" loading="lazy">` : ""}
         <div class="body">${esc(e.body)}</div>
         <div class="sign">— ${PEOPLE[by].name} ${PEOPLE[by].icon}</div>
         <div class="foot">${foot}</div>
@@ -280,8 +315,16 @@
     $("save").disabled = true;
     // James's pages leave "who" to its default, so his writing works even before diary-both.sql
     const row = me === "kitty" ? { body, feel, who: "kitty" } : { body, feel };
+    if (pic) {
+      $("save").textContent = "กำลังอัปโหลดรูป…";
+      const path = `diary/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await db.storage.from("memories").upload(path, pic.blob, { contentType: "image/jpeg" });
+      renderMe();
+      if (error) { $("save").disabled = false; return toast("😵 อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกทีนะ"); }
+      row.photo = path;
+    }
     if (await write(() => db.from("diary").insert(row), `บันทึกแล้ว ${PEOPLE[other(me)].name}อ่านได้เลย 📔`)) {
-      $("text").value = ""; feel = null; renderFeels();
+      $("text").value = ""; feel = null; renderFeels(); setPic(null);
       localStorage.removeItem(DRAFT_KEY);
     }
     $("save").disabled = false;
@@ -291,6 +334,21 @@
   $("text").value = load(DRAFT_KEY, "");
   $("text").addEventListener("input", () => store(DRAFT_KEY, $("text").value));
   $("save").addEventListener("click", save);
+  $("picIn").addEventListener("change", async () => {
+    const f = $("picIn").files[0];
+    $("picIn").value = "";
+    if (!f) return;
+    try {
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      await img.decode();
+      const blob = await shrink(img, 1600, .85);
+      URL.revokeObjectURL(img.src);
+      setPic({ blob, url: URL.createObjectURL(blob) });
+    } catch (e) { toast("เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะ"); }
+  });
+  $("picDrop").addEventListener("click", () => setPic(null));
+  $("bigPic").addEventListener("click", () => $("bigPic").classList.remove("show"));
   $("feels").addEventListener("click", (e) => {
     const b = e.target.closest("[data-feel]");
     if (!b) return;
@@ -298,6 +356,8 @@
     renderFeels();
   });
   $("list").addEventListener("click", async (e) => {
+    const big = e.target.closest("[data-big]");
+    if (big) { $("bigImg").src = big.src; return $("bigPic").classList.add("show"); }
     const love = e.target.closest("[data-love]"), del = e.target.closest("[data-del]");
     if (love) {
       const id = Number(love.dataset.love);
@@ -306,7 +366,9 @@
       await write(() => db.from("diary").update({ loved_at: new Date().toISOString() }).eq("id", id).is("loved_at", null), `ส่งหัวใจให้${PEOPLE[other(me)].name}แล้ว 💗`);
     }
     if (del && confirm("ลบหน้านี้ออกจากไดอารี่ใช่มั้ย?")) {
-      await write(() => db.from("diary").delete().eq("id", Number(del.dataset.del)), "ลบแล้ว");
+      const gone = entries.find((x) => x.id === Number(del.dataset.del));
+      if (await write(() => db.from("diary").delete().eq("id", Number(del.dataset.del)), "ลบแล้ว") && gone?.photo)
+        db.storage.from("memories").remove([gone.photo]); // best effort
     }
   });
   $("meBtn").addEventListener("click", () => $("whoBox").classList.add("show"));
