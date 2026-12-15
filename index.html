@@ -631,7 +631,7 @@
     <p class="mood-now" id="moodNow"></p>
     <p class="mood-lock">🔒 ส่วนอื่นจะเปิดเมื่อคิตตี้อยากกลับมารักกันแล้วนะ</p>
   </section>
-  <a class="card trip-link diary-link" href="diary.html">📔 ไดอารี่ของเจมส์<span class="badge" id="diaryNew" hidden></span></a>
+  <a class="card trip-link diary-link" href="diary.html">📔 ไดอารี่ของเรา<span class="badge" id="diaryNew" hidden></span></a>
 
   <section class="card">
     <div class="count"><b id="total">0</b> <span>/ 100 hearts</span></div>
@@ -1558,13 +1558,16 @@
   }
 
   // live updates: hearts given or taken back on another device show up here straight away
-  // pages of James's diary that Kitty hasn't opened yet (diary.html keeps the newest id she has seen)
+  // diary pages the other one wrote that this device hasn't opened yet (diary.html keeps the newest id seen here)
   async function loadDiaryNew() {
     const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
     const badge = $("diaryNew");
-    if (read("lovemepls-me", null) === "james") return (badge.hidden = true); // James wrote them himself
-    const { count, error } = await db.from("diary").select("id", { count: "exact", head: true }).gt("id", read("lovemepls-diary-seen", 0));
-    if (error) return; // no diary table yet: just no badge
+    const me = read("lovemepls-me", null) === "james" ? "james" : "kitty";
+    const pages = () => db.from("diary").select("id", { count: "exact", head: true }).gt("id", read("lovemepls-diary-seen", 0));
+    let { count, error } = await pages().neq("who", me);
+    // before diary-both.sql there is no "who": every page is James's, so only Kitty has anything new
+    if (error && me === "kitty") ({ count, error } = await pages());
+    if (error) return (badge.hidden = true); // no diary table yet: just no badge
     badge.textContent = count > 1 ? `ใหม่ ${count}` : "ใหม่";
     badge.hidden = !count;
   }

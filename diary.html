@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ไดอารี่ของเจมส์ 📔</title>
+<title>ไดอารี่ของเรา 📔</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -62,6 +62,8 @@
   .feels button { font-size: 1.3rem; padding: 4px 8px; background: none; border-radius: 12px; }
   .feels button.on { background: var(--pink-soft); }
   .write .main { width: 100%; font-size: 1.05rem; padding: 14px; }
+  .write.james .main { background: var(--james); }
+  .write.james .feels button.on { background: var(--james-soft); }
 
   /* ---- the pages ---- */
   .entry {
@@ -69,6 +71,16 @@
     box-shadow: 0 8px 24px rgba(255, 92, 138, .10); position: relative;
     border-left: 6px solid var(--james-soft);
   }
+  /* each person's pages in their own colour: James blue, Kitty pink */
+  .entry.james { --c: var(--james); --soft: var(--james-soft); --tint: #f3f6ff; }
+  .entry.kitty { --c: var(--pink); --soft: var(--kitty-soft); --tint: #fff3f7; }
+  .entry.james, .entry.kitty { background: var(--tint); border-left-color: var(--c); box-shadow: 0 8px 24px color-mix(in srgb, var(--c) 14%, transparent); }
+  .entry .by {
+    display: inline-block; background: var(--soft); color: var(--c); font-weight: 700; font-size: .78rem;
+    padding: 2px 10px; border-radius: 99px; margin-bottom: 6px;
+  }
+  .entry .day { color: var(--c); }
+  .entry .sign { color: var(--c) !important; opacity: .8; }
   .entry.new::after {
     content: "ใหม่"; position: absolute; top: -7px; right: 14px; background: var(--pink); color: #fff;
     font-size: .7rem; font-weight: 700; padding: 1px 9px; border-radius: 99px;
@@ -116,12 +128,12 @@
     <a href="index.html">‹ หัวใจ</a>
     <button class="me" id="meBtn"></button>
   </div>
-  <h1>ไดอารี่ของเจมส์ 📔</h1>
-  <p class="sub"><span class="nw">เรื่องราวแต่ละวัน</span> <span class="nw">ที่เจมส์อยากเล่าให้คิตตี้ฟัง</span></p>
+  <h1>ไดอารี่ของเรา 📔</h1>
+  <p class="sub"><span class="nw">เรื่องราวแต่ละวัน</span> <span class="nw">ที่เราอยากเล่าให้กันฟัง</span> <span class="nw">🐻💗🐱</span></p>
 
   <section class="card write" id="write" hidden>
     <h2>✍️ วันนี้เป็นยังไงบ้าง</h2>
-    <textarea id="text" maxlength="4000" placeholder="เล่าให้คิตตี้ฟังหน่อย วันนี้ทำอะไรมาบ้าง…"></textarea>
+    <textarea id="text" maxlength="4000" placeholder="เล่าให้ฟังหน่อย วันนี้ทำอะไรมาบ้าง…"></textarea>
     <div class="feels" id="feels"><span>วันนี้รู้สึก</span></div>
     <button class="main" id="save">บันทึกให้คิตตี้อ่าน 📔</button>
   </section>
@@ -152,7 +164,7 @@
   const FEELS = ["😊", "🥰", "😌", "😴", "😮‍💨", "😔", "🥺", "💪"];
   const ME_KEY = "lovemepls-me";            // shared with jars.html
   const CACHE_KEY = "lovemepls-diary";
-  const SEEN_KEY = "lovemepls-diary-seen";  // newest entry id Kitty has seen
+  const SEEN_KEY = "lovemepls-diary-seen";  // newest entry id this device has seen
   const DRAFT_KEY = "lovemepls-diary-draft";
 
   const $ = (id) => document.getElementById(id);
@@ -164,7 +176,9 @@
 
   let me = load(ME_KEY, null);
   let entries = load(CACHE_KEY, []);
-  let seenAt = load(SEEN_KEY, 0);   // what Kitty had seen before this visit: entries after it get "ใหม่"
+  let seenAt = load(SEEN_KEY, 0);   // what this device had seen before this visit: the other one's pages after it get "ใหม่"
+  const whoOf = (e) => e.who || "james"; // pages from before Kitty could write are James's
+  const other = (p) => (p === "kitty" ? "james" : "kitty");
   let feel = null;
   let busy = 0;
   let justLoved = null;
@@ -180,7 +194,12 @@
   // ---------- drawing ----------
   function renderMe() {
     $("meBtn").textContent = me ? `${PEOPLE[me].icon} ${PEOPLE[me].name}` : "เลือกว่าเป็นใคร";
-    $("write").hidden = me !== "james";
+    $("write").hidden = !me;
+    $("write").classList.toggle("james", me === "james");
+    if (me) {
+      $("text").placeholder = `เล่าให้${PEOPLE[other(me)].name}ฟังหน่อย วันนี้ทำอะไรมาบ้าง…`;
+      $("save").textContent = `บันทึกให้${PEOPLE[other(me)].name}อ่าน 📔`;
+    }
   }
 
   function renderFeels() {
@@ -190,30 +209,30 @@
 
   function renderList() {
     if (!entries.length) {
-      $("list").innerHTML = `<div class="card empty"><div>📔</div>${me === "james"
-        ? "ยังไม่มีเรื่องเล่าเลย<br>เขียนหน้าแรกให้คิตตี้อ่านกันเถอะ"
-        : "ยังไม่มีเรื่องเล่าเลย<br>เดี๋ยวเจมส์มาเล่าให้ฟังนะ 🤍"}</div>`;
+      $("list").innerHTML = `<div class="card empty"><div>📔</div>ยังไม่มีเรื่องเล่าเลย<br>เขียนหน้าแรกให้กันอ่านเถอะ 🤍</div>`;
       return;
     }
     $("list").innerHTML = entries.map((e) => {
-      const isNew = me === "kitty" && e.id > seenAt && !e.loved_at;
+      const by = whoOf(e), mine = by === me, beat = justLoved === e.id ? "just" : "";
+      const isNew = me && !mine && e.id > seenAt && !e.loved_at;
       let foot;
-      if (me === "kitty") {
+      if (me && !mine) {
         foot = e.loved_at
-          ? `<span class="loved ${justLoved === e.id ? "just" : ""}">💗 อ่านแล้ว รักนะ</span>`
+          ? `<span class="loved ${beat}">💗 อ่านแล้ว รักนะ</span>`
           : `<button class="love" data-love="${e.id}">💗 อ่านแล้ว</button>`;
       } else {
         foot = e.loved_at
-          ? `<span class="loved ${justLoved === e.id ? "just" : ""}">💗 คิตตี้อ่านแล้ว</span>`
+          ? `<span class="loved ${beat}">💗 ${PEOPLE[other(by)].name}อ่านแล้ว</span>`
           : `<span class="waiting">ยังไม่ได้กดหัวใจ</span>`;
-        if (me === "james") foot += `<button class="del" data-del="${e.id}">ลบ</button>`;
+        if (mine) foot += `<button class="del" data-del="${e.id}">ลบ</button>`;
       }
-      return `<article class="entry ${isNew ? "new" : ""}">
+      return `<article class="entry ${by} ${isNew ? "new" : ""}">
+        <span class="by">${PEOPLE[by].icon} ${PEOPLE[by].name}</span>
         <div class="head"><span class="day">${esc(dayOf(e.created_at))}</span>
           <span class="time">${esc(timeOf(e.created_at))}</span>
           ${e.feel ? `<span class="feel">${esc(e.feel)}</span>` : ""}</div>
         <div class="body">${esc(e.body)}</div>
-        <div class="sign">— เจมส์ 🐻</div>
+        <div class="sign">— ${PEOPLE[by].name} ${PEOPLE[by].icon}</div>
         <div class="foot">${foot}</div>
       </article>`;
     }).join("");
@@ -238,7 +257,7 @@
     setStatus("☁️ ซิงก์แล้ว");
     renderList();
     justLoved = null;
-    if (me === "kitty" && entries.length) store(SEEN_KEY, entries[0].id); // next visit, these are no longer new
+    if (me && entries.length) store(SEEN_KEY, entries[0].id); // next visit, these are no longer new
   }
 
   async function write(fn, okMsg) {
@@ -259,7 +278,9 @@
     const body = $("text").value.trim();
     if (!body) return toast("เล่าอะไรสักหน่อยก่อนนะ ✍️");
     $("save").disabled = true;
-    if (await write(() => db.from("diary").insert({ body, feel }), "บันทึกแล้ว คิตตี้อ่านได้เลย 📔")) {
+    // James's pages leave "who" to its default, so his writing works even before diary-both.sql
+    const row = me === "kitty" ? { body, feel, who: "kitty" } : { body, feel };
+    if (await write(() => db.from("diary").insert(row), `บันทึกแล้ว ${PEOPLE[other(me)].name}อ่านได้เลย 📔`)) {
       $("text").value = ""; feel = null; renderFeels();
       localStorage.removeItem(DRAFT_KEY);
     }
@@ -282,7 +303,7 @@
       const id = Number(love.dataset.love);
       love.disabled = true;
       justLoved = id;
-      await write(() => db.from("diary").update({ loved_at: new Date().toISOString() }).eq("id", id).is("loved_at", null), "ส่งหัวใจให้เจมส์แล้ว 💗");
+      await write(() => db.from("diary").update({ loved_at: new Date().toISOString() }).eq("id", id).is("loved_at", null), `ส่งหัวใจให้${PEOPLE[other(me)].name}แล้ว 💗`);
     }
     if (del && confirm("ลบหน้านี้ออกจากไดอารี่ใช่มั้ย?")) {
       await write(() => db.from("diary").delete().eq("id", Number(del.dataset.del)), "ลบแล้ว");
