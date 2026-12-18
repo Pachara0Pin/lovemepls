@@ -629,7 +629,7 @@
     <h2>💭 ตอนนี้คิตตี้รู้สึก...</h2>
     <div class="moods" id="moods"></div>
     <p class="mood-now" id="moodNow"></p>
-    <p class="mood-lock">🔒 ส่วนอื่นจะเปิดเมื่อคิตตี้อยากกลับมารักกันแล้วนะ</p>
+    <p class="mood-lock">🔒 ส่วนอื่นจะเปิดเมื่อคิตตี้กด "รักเทอจัง" นะ</p>
   </section>
   <a class="card trip-link diary-link" href="diary.html">📔 ไดอารี่ของเรา<span class="badge" id="diaryNew" hidden></span></a>
 
@@ -1251,7 +1251,8 @@
   };
 
   function openReel() {
-    if (reelDone) return;
+    // once Kitty has said she wants to love again, the show has done its job: don't ask again
+    if (reelDone || localStorage.getItem(READY_KEY) === "1") return;
     reel = reelSlides();
     if (!reel.length) return;
     reelDone = true; // once per visit, even before the button is pressed
@@ -1347,7 +1348,7 @@
     miss: ["🥺", "คิดถึงจัง", "love", "คิดถึงเหมือนกันเลย 🥺💗"],
     whine: ["😣", "อยากงอแงจัง", "love", "มาๆ งอแงได้เต็มที่เลย เราอยู่ตรงนี้ 🫶"],
     vent: ["😔", "มีเรื่องไม่สบายใจ อยากเล่าให้ฟัง", "content", "เล่ามาได้เลยนะ เราฟังอยู่ 🤍"],
-    talk: ["💗", "อยากกลับมารักกันแล้ว", "love", "เย้! กลับมารักกันแล้วนะ 🥰💗"],
+    talk: ["💗", "รักเทอจัง", "love", "รักเทอเหมือนกันจัง 🥰💗"],
     think: ["🤍", "ขอเวลาก่อนนะ", "content", "ไม่เป็นไรนะ รอได้เสมอ 🤍"],
   };
   const MOOD_KEY = "lovemepls-mood";
@@ -1356,7 +1357,7 @@
   try { mood = JSON.parse(localStorage.getItem(MOOD_KEY)); } catch (e) {}
   let moodWriting = 0;
 
-  // the rest of the page opens only once Kitty taps "อยากกลับมารักกันแล้ว" (remembered here and in Supabase).
+  // the rest of the page opens only once Kitty taps "รักเทอจัง" (remembered here and in Supabase).
   // It locks only after Supabase has said she hasn't yet: if the moods table can't be reached, nothing locks.
   const READY_KEY = "lovemepls-ready"; // "1" = she's tapped it, "0" = Supabase says not yet
   let ready = localStorage.getItem(READY_KEY) !== "0";
@@ -1364,6 +1365,7 @@
     if (on && !ready && celebrate) { floatHearts(8); }
     ready = on;
     try { localStorage.setItem(READY_KEY, on ? "1" : "0"); } catch (e) {}
+    if (on && $("reel").classList.contains("show")) closeReel(); // a new phone learns it after the show opened
     document.body.classList.toggle("locked", !ready);
   }
   document.body.classList.toggle("locked", !ready);
