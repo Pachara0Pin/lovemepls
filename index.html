@@ -63,7 +63,55 @@
   }
   .diary-link .badge[hidden] { display: none; }
   @keyframes badge { 50% { transform: scale(1.12); } }
-  .booth-link { background: linear-gradient(135deg, #ffb36b, #ff6f91); box-shadow: 0 8px 24px rgba(255, 111, 145, .25); }
+  /* photobooth: a little striped-awning booth; the camera shrinks away and PHOTO BOOTH grows */
+  .booth {
+    display: block; width: 236px; margin: 14px auto 20px; text-decoration: none; position: relative;
+    filter: drop-shadow(0 8px 14px rgba(94, 58, 36, .25)); transition: transform .1s;
+  }
+  .booth:active { transform: scale(.96); }
+  .booth .b-awning-wrap { position: relative; z-index: 1; margin: 0 -10px; filter: drop-shadow(0 2.5px 0 #c8202f) drop-shadow(0 -1px 0 #c8202f); }
+  .booth .b-awning {
+    height: 46px;
+    border-radius: 14px 14px 0 0 / 22px 22px 0 0;
+    background: repeating-linear-gradient(90deg, #e2333f 0 13px, #fff 13px 26px);
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% 30px no-repeat,
+                  radial-gradient(50% 100% at 50% 0, #000 98%, transparent 100%) bottom left / 20% 17px repeat-x;
+            mask: linear-gradient(#000 0 0) top / 100% 30px no-repeat,
+                  radial-gradient(50% 100% at 50% 0, #000 98%, transparent 100%) bottom left / 20% 17px repeat-x;
+  }
+  .booth .b-shop {
+    margin-top: -16px; background: #9a6440 linear-gradient(90deg, rgba(255,255,255,.06) 50%, transparent 50%) 0 0 / 18px 100%;
+    border: 3px solid #5e3a24; border-radius: 0 0 16px 16px;
+    padding: 22px 9px 9px;
+  }
+  .booth .b-win {
+    height: 74px; border: 3px solid #5e3a24; border-radius: 10px; background: #fff7ea;
+    box-shadow: inset 0 0 0 2px #e8c9a4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .booth .cam-ico { width: 34px; height: 24px; margin-bottom: 6px; flex: none; transform-origin: 50% 60%; }
+  .booth .b-word {
+    font-weight: 700; color: #c8202f; letter-spacing: .12em; font-size: 1.02rem; line-height: 1; white-space: nowrap;
+  }
+  /* it only moves while the mouse is over it (or it has keyboard focus) */
+  .booth:hover .cam-ico, .booth:focus-visible .cam-ico { animation: boothCam 4.8s ease-in-out infinite; }
+  .booth:hover .b-word, .booth:focus-visible .b-word { animation: boothWord 4.8s ease-in-out infinite; }
+  @keyframes boothCam {
+    0%, 22% { height: 24px; margin-bottom: 6px; transform: scale(1) rotate(0); opacity: 1; }
+    8% { transform: scale(1.15) rotate(-6deg); }
+    14% { transform: scale(1) rotate(0); }
+    45%, 78% { height: 0; margin-bottom: 0; transform: scale(0) rotate(20deg); opacity: 0; }
+    100% { height: 24px; margin-bottom: 6px; transform: scale(1); opacity: 1; }
+  }
+  @keyframes boothWord {
+    0%, 22% { transform: scale(1); }
+    45%, 78% { transform: scale(1.34); }
+    100% { transform: scale(1); }
+  }
+  .booth .flash { opacity: 0; }
+  .booth:hover .flash, .booth:focus-visible .flash { animation: boothFlash 4.8s linear infinite; }
+  @keyframes boothFlash { 0%, 7%, 12%, 100% { opacity: 0; } 9% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .booth:hover .cam-ico, .booth:hover .b-word, .booth:hover .flash { animation: none; } }
   .jar-link { background: linear-gradient(135deg, #ff9ab6, var(--pink)); box-shadow: 0 8px 24px rgba(255, 92, 138, .25); }
   .trip-link.locked { background: var(--empty); color: var(--muted); box-shadow: none; font-weight: 600; cursor: default; }
   .trip-link.locked:active { transform: none; }
@@ -682,7 +730,18 @@
     <ul class="log" id="log"></ul>
   </section>
 
-  <a class="card trip-link booth-link" href="photobooth.html">📸 ตู้ถ่ายรูปของเรา</a>
+  <a class="booth" href="photobooth.html" aria-label="ตู้ถ่ายรูปของเรา">
+    <div class="b-awning-wrap"><div class="b-awning"></div></div>
+    <div class="b-shop"><div class="b-win">
+      <svg class="cam-ico" viewBox="0 0 34 24" aria-hidden="true">
+        <path d="M11 3 L13 0.8 H21 L23 3 H30 Q33 3 33 6 V20 Q33 23 30 23 H4 Q1 23 1 20 V6 Q1 3 4 3 Z" fill="#3a2a30"/>
+        <circle cx="17" cy="13" r="7" fill="#fff"/><circle cx="17" cy="13" r="4.6" fill="#e2333f"/><circle cx="15.6" cy="11.6" r="1.4" fill="#fff"/>
+        <rect x="4" y="6" width="5" height="3" rx="1" fill="#ffd66b"/>
+        <g class="flash" fill="#ffd66b"><path d="M6.5 0 l1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1 2.5 -1z"/></g>
+      </svg>
+      <span class="b-word">PHOTO BOOTH</span>
+    </div></div>
+  </a>
   <a class="card trip-link jar-link" href="jars.html">🫙 โหลใจของเรา</a>
   <a class="card trip-link cm-link" href="chiangmai.html">🚗 แพลนเที่ยวเชียงใหม่</a>
   <a class="card trip-link" id="tripLink" href="japan.html">ไปญี่ปุ่นกันมั้ย 🧡</a>
