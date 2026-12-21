@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="theme-color" content="#fff5f8">
-<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #fff5f8; --card: #ffffff; --pink: #ff5c8a; --pink-soft: #ffd1de;
@@ -78,6 +78,22 @@
   .stickers button img { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto; }
   .stickers.props button { background: #fff0e6; }
   .shelf { font-size: .8rem; color: var(--muted); margin: 0 0 4px; }
+  .custom h3 { font-size: .9rem; margin: 14px 0 8px; }
+  .custom h3:first-child { margin-top: 4px; }
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .filters button { flex: 0 0 auto; padding: 0; background: none; text-align: center; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .filters canvas { width: 64px; height: 64px; border-radius: 12px; display: block; margin-bottom: 3px; border: 3px solid transparent; }
+  .filters button.on { color: var(--pink); }
+  .filters button.on canvas { border-color: var(--pink); }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatches button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid #e6d6dc; }
+  .swatches button.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pink); }
+  .swatches button.theme { background: conic-gradient(#d23a3a, #ffd66b, #ff9ab6, #8fb0ff, #d23a3a); font-size: .7rem; }
+  .patterns { display: flex; gap: 8px; }
+  .patterns button { flex: 1; padding: 0 0 4px; background: none; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .patterns i { display: block; height: 44px; border-radius: 10px; border: 2px solid #eee0e5; margin-bottom: 3px; background-color: #fff; }
+  .patterns button.on { color: var(--pink); }
+  .patterns button.on i { border-color: var(--pink); }
   .stage {
     padding: 18px 14px; border-radius: 18px; margin-bottom: 12px;
     background:
@@ -126,7 +142,17 @@
   <section class="card" id="result" hidden>
     <div class="stage"><canvas id="out"></canvas></div>
     <p class="hint">แตะสติกเกอร์เพื่อแปะ · ลากเพื่อย้าย · ใช้สองนิ้วย่อขยายหรือหมุน</p>
-    <p class="shelf">🎩 พร็อพ</p>
+    <div class="custom">
+      <h3>🎞️ ฟิลเตอร์</h3>
+      <div class="filters" id="filters"></div>
+      <h3>🎨 สีพื้นหลัง</h3>
+      <div class="swatches" id="swatches"></div>
+      <h3>🧵 ลายพื้นหลัง</h3>
+      <div class="patterns" id="patterns"></div>
+      <h3>✏️ ข้อความ</h3>
+      <input class="cap" id="cap" maxlength="40" placeholder="our little moments · เขียนอะไรก็ได้">
+    </div>
+    <p class="shelf" style="margin-top:14px">🎩 พร็อพ</p>
     <div class="stickers props" id="props"></div>
     <p class="shelf">✨ สติกเกอร์</p>
     <div class="stickers" id="stickers"></div>
@@ -137,7 +163,6 @@
       <button data-t="front">⬆️</button>
       <button data-t="del">🗑️</button>
     </div>
-    <input class="cap" id="cap" maxlength="40" placeholder="เขียนข้อความใต้รูป (ไม่ใส่ก็ได้)">
     <div class="row">
       <button id="again">📸 ถ่ายใหม่</button>
       <button class="main" id="save">💾 บันทึกรูป</button>
@@ -246,8 +271,89 @@ function drawChips() {
 $("themes").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   theme = b.dataset.k; localStorage.setItem("lovemepls-booth-theme", theme);
-  drawChips(); drawStickerBar(); render();
+  look.bg = null; look.pattern = null;
+  drawChips(); drawStickerBar(); drawCustom(); render();
 };
+
+// ---------- customize ----------
+const FILTERS = {
+  none: ["ปกติ", null],
+  warm: ["อุ่น", (r, g, b) => [r * 1.08 + 12, g * 1.02 + 5, b * 0.88]],
+  bw: ["ขาวดำ", (r, g, b) => { const y = (0.3 * r + 0.59 * g + 0.11 * b - 128) * 1.15 + 128; return [y, y, y]; }],
+  cool: ["เย็น", (r, g, b) => [r * 0.93, g * 1.0 + 4, b * 1.1 + 12]],
+  film: ["ฟิล์ม", (r, g, b) => {
+    const y = 0.3 * r + 0.59 * g + 0.11 * b;
+    return [(r * 0.6 + y * 0.4) * 0.9 + 30, (g * 0.6 + y * 0.4) * 0.88 + 22, (b * 0.6 + y * 0.4) * 0.78 + 18];
+  }],
+};
+const COLORS = ["#ffffff", "#222226", "#ffc9d9", "#fff1a8", "#bff0d8", "#d9ccff", "#c9e4ff", "#c8323e"];
+const PATTERNS = { solid: "เรียบ", dots: "จุด", stripes: "ทาง", grid: "ตาราง", hearts: "หัวใจ" };
+const look = { filter: "none", bg: null, pattern: null };   // null = follow the theme
+const fcache = {};
+function filtered(i) {
+  const f = FILTERS[look.filter][1], src = shots[i];
+  if (!f || !src) return src;
+  const key = look.filter + i;
+  if (fcache[key]) return fcache[key];
+  const c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  const x = c.getContext("2d");
+  x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let k = 0; k < a.length; k += 4) {
+    const [r, g, b] = f(a[k], a[k + 1], a[k + 2]);
+    a[k] = r; a[k + 1] = g; a[k + 2] = b;   // Uint8ClampedArray clamps for us
+  }
+  x.putImageData(d, 0, 0);
+  return (fcache[key] = c);
+}
+function clearFilterCache() { for (const k in fcache) delete fcache[k]; }
+function patternCss(k) {
+  const c = "rgba(255,92,138,.45)";
+  return {
+    solid: "none",
+    dots: `radial-gradient(${c} 2px, transparent 2.5px) 0 0/10px 10px`,
+    stripes: `repeating-linear-gradient(45deg, ${c} 0 2px, transparent 2px 9px)`,
+    grid: `linear-gradient(${c} 1px, transparent 1px) 0 0/9px 9px, linear-gradient(90deg, ${c} 1px, transparent 1px) 0 0/9px 9px`,
+    hearts: "none",
+  }[k];
+}
+function drawCustom() {
+  const first = shots[0];
+  $("filters").innerHTML = "";
+  for (const [k, [name]] of Object.entries(FILTERS)) {
+    const b = document.createElement("button");
+    b.dataset.k = k; b.className = k === look.filter ? "on" : "";
+    const t = document.createElement("canvas"); t.width = t.height = 128;
+    const src = first && filteredFor(k, 0);
+    if (src) { const m = Math.min(src.width, src.height); t.getContext("2d").drawImage(src, (src.width - m) / 2, (src.height - m) / 2, m, m, 0, 0, 128, 128); }
+    b.append(t, name);
+    $("filters").appendChild(b);
+  }
+  const curBg = look.bg;
+  $("swatches").innerHTML = `<button class="theme ${curBg ? "" : "on"}" data-c="" title="ตามธีม"></button>` +
+    COLORS.map((c) => `<button data-c="${c}" class="${c === curBg ? "on" : ""}" style="background:${c}"></button>`).join("");
+  const curPat = look.pattern || (THEMES[theme].pattern ? "theme" : "solid");
+  $("patterns").innerHTML = Object.entries(PATTERNS).map(([k, n]) =>
+    `<button data-p="${k}" class="${k === curPat ? "on" : ""}"><i style="background:${patternCss(k)}${k === "hearts" ? ";display:flex;align-items:center;justify-content:center;color:#ff8fb0;font-style:normal" : ""}">${k === "hearts" ? "♥ ♥" : ""}</i>${n}</button>`).join("");
+}
+function filteredFor(k, i) { const keep = look.filter; look.filter = k; const c = filtered(i); look.filter = keep; return c; }
+$("filters").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  look.filter = b.dataset.k; drawCustom(); render();
+};
+$("swatches").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  look.bg = b.dataset.c || null; drawCustom(); render();
+};
+$("patterns").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  look.pattern = b.dataset.p; drawCustom(); render();
+};
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255;
+}
 $("layouts").onclick = (e) => {
   const b = e.target.closest("button"); if (!b || busy || b.dataset.k === layout) return;
   if (shots.length && !confirm("เปลี่ยนแบบแล้วต้องถ่ายใหม่นะ โอเคมั้ย")) return;
@@ -377,7 +483,8 @@ function finish() {
   $("shoot").hidden = true;
   $("result").hidden = false;
   stickers = []; sel = -1; showTools();
-  drawStickerBar();
+  clearFilterCache();
+  drawStickerBar(); drawCustom();
   render();
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -402,8 +509,8 @@ function rrect(x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function fitText(text, max, size, weight = 700) {
-  do { ctx.font = `${weight} ${size}px Mali, sans-serif`; size -= 2; } while (ctx.measureText(text).width > max && size > 12);
+function fitText(text, max, size, weight = 700, family = "Mali") {
+  do { ctx.font = `${weight} ${size}px ${family}, sans-serif`; size -= 2; } while (ctx.measureText(text).width > max && size > 12);
 }
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 function emoji(e, x, y, size, rot = 0) {
@@ -423,17 +530,42 @@ function render(showSel = true) {
   if (out.width !== L.W || out.height !== L.H) { out.width = L.W; out.height = L.H; }
   const { W, H } = L, u = W / 640;
 
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-  // scattered pattern
-  const r = rand(7 + layout.length);
-  ctx.fillStyle = T.patternColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (let i = 0; T.pattern && i < (W * H) / 9000; i++) {
-    ctx.font = `${Math.round((10 + r() * 22) * u)}px sans-serif`;
-    ctx.fillText(T.pattern, r() * W, r() * H);
+  if (look.bg) { ctx.fillStyle = look.bg; ctx.fillRect(0, 0, W, H); }
+  else {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
+  const base = look.bg || T.bg[0], dark = lum(base) < 0.5;
+  const ink = !look.pattern ? T.patternColor
+    : dark ? "rgba(255,255,255,.28)" : lum(base) > 0.95 ? "rgba(255,92,138,.3)" : "rgba(255,255,255,.75)";
+
+  // pattern
+  const r = rand(7 + layout.length);
+  ctx.save(); ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const pat = look.pattern;
+  if (!pat) {
+    for (let i = 0; T.pattern && i < (W * H) / 9000; i++) {
+      ctx.font = `${Math.round((10 + r() * 22) * u)}px sans-serif`;
+      ctx.fillText(T.pattern, r() * W, r() * H);
+    }
+  } else if (pat === "dots") {
+    const step = 26 * u;
+    for (let y = step / 2, row = 0; y < H; y += step, row++)
+      for (let x = (row % 2 ? step : step / 2); x < W; x += step) { ctx.beginPath(); ctx.arc(x, y, 3.2 * u, 0, 7); ctx.fill(); }
+  } else if (pat === "stripes") {
+    ctx.lineWidth = 7 * u;
+    for (let x = -H; x < W; x += 30 * u) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
+  } else if (pat === "grid") {
+    ctx.lineWidth = 2 * u;
+    for (let x = 0; x < W; x += 28 * u) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 28 * u) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  } else if (pat === "hearts") {
+    const step = 46 * u;
+    for (let y = step / 2, row = 0; y < H; y += step, row++)
+      for (let x = (row % 2 ? step : step / 2); x < W; x += step) { ctx.font = `${18 * u}px sans-serif`; ctx.fillText("♥", x, y); }
+  }
+  ctx.restore();
 
   // photos
   L.slots.forEach((s, i) => {
@@ -444,7 +576,7 @@ function render(showSel = true) {
       ctx.restore();
     }
     ctx.save(); rrect(s.x, s.y, s.w, s.h, (T.flat ? 2 : 12) * u); ctx.clip();
-    if (shots[i]) ctx.drawImage(shots[i], s.x, s.y, s.w, s.h);
+    if (shots[i]) ctx.drawImage(filtered(i), s.x, s.y, s.w, s.h);
     else { ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(s.x, s.y, s.w, s.h); }
     ctx.restore();
   });
@@ -459,18 +591,20 @@ function render(showSel = true) {
   // footer
   const fy = L.foot, fh = H - fy, cap = $("cap").value.trim();
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = T.titleColor;
+  const titleColor = !look.bg ? T.titleColor : dark ? "#ffffff" : theme === "jk" || look.bg === "#ffc9d9" ? "#e0457a" : "#2b2b2b";
+  const subColor = !look.bg ? T.subColor : dark ? "#f1e6ea" : "#5d4650";
+  ctx.fillStyle = titleColor;
   fitText(T.title, W - 200 * u, 58 * u);
   const ty = fy + fh * (cap ? 0.34 : 0.42);
   ctx.fillText(T.title, W / 2, ty);
-  ctx.fillStyle = T.subColor;
+  ctx.fillStyle = subColor;
   if (cap) {
-    fitText(cap, W - 160 * u, 30 * u, 600);
-    ctx.fillText(cap, W / 2, ty + 52 * u);
+    fitText(cap, W - 160 * u, 44 * u, 700, "Caveat, Mali");
+    ctx.fillText(cap, W / 2, ty + 54 * u);
   }
   ctx.font = `400 ${20 * u}px Mali, sans-serif`;
   ctx.globalAlpha = .85;
-  ctx.fillText(`${T.title === "James & Kitty" ? "" : "James & Kitty · "}${thaiDate()}`, W / 2, ty + (cap ? 92 : 56) * u);
+  ctx.fillText(`${T.title === "James & Kitty" ? "" : "James & Kitty · "}${thaiDate()}`, W / 2, ty + (cap ? 98 : 56) * u);
   ctx.globalAlpha = 1;
   if (T.corners.length) {
     emoji(T.corners[2], 56 * u, fy + fh * 0.45, 52 * u, -0.2);
@@ -632,7 +766,7 @@ $("share").onclick = async () => {
 
 // ---------- start ----------
 drawChips(); drawStickerBar(); fitCam(); drawThumbs();
-if (document.fonts) document.fonts.load("700 40px Mali").then(() => render());
+if (document.fonts) Promise.all([document.fonts.load("700 40px Mali"), document.fonts.load("700 40px Caveat")]).then(() => render());
 window.addEventListener("pagehide", stopCam);
 document.addEventListener("visibilitychange", () => { if (document.hidden && !busy) { stopCam(); if (!$("shoot").hidden) { $("go").textContent = "📷 เปิดกล้อง"; $("camMsg").hidden = false; } } });
 </script>
