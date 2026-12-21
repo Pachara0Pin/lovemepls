@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตู้ถ่ายรูปของเรา 📸</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#fff5f8">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff5f8; --card: #ffffff; --pink: #ff5c8a; --pink-soft: #ffd1de;
+    --text: #4a2b36; --muted: #a27d89; --line: #f4e4d6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: "Mali", system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 16px 16px 48px;
+  }
+  main { width: 100%; max-width: 520px; }
+  button {
+    font: inherit; font-weight: 600; border: none; border-radius: 16px;
+    padding: 12px 14px; background: var(--pink-soft); color: var(--text);
+    cursor: pointer; transition: transform .1s;
+  }
+  button:active { transform: scale(.96); }
+  button.main { background: var(--pink); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .card { background: var(--card); border-radius: 24px; padding: 18px; box-shadow: 0 8px 24px rgba(255, 92, 138, .12); margin-bottom: 16px; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .top a { color: var(--text); text-decoration: none; font-weight: 600; background: var(--pink-soft); padding: 6px 14px; border-radius: 99px; font-size: .9rem; }
+  h1 { text-align: center; font-size: 1.5rem; margin: 4px 0 2px; }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 16px; font-size: .9rem; }
+  h2 { font-size: .95rem; margin: 0 0 8px; }
+
+  .chips { display: flex; gap: 8px; margin-bottom: 14px; }
+  .chips button { flex: 1; padding: 10px 6px; font-size: .9rem; background: #fbf1f4; border: 2px solid transparent; line-height: 1.3; }
+  .chips button.on { border-color: var(--pink); background: var(--pink-soft); }
+  .chips button small { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; }
+  .chips:last-child { margin-bottom: 0; }
+  .lay-icon { display: inline-grid; gap: 2px; vertical-align: middle; margin-right: 4px; }
+  .lay-icon i { background: currentColor; opacity: .55; border-radius: 2px; display: block; }
+  .lay-icon.strip { grid-template-columns: 14px; }
+  .lay-icon.strip i { height: 6px; }
+  .lay-icon.grid { grid-template-columns: 8px 8px; }
+  .lay-icon.grid i { height: 10px; }
+
+  .cam { position: relative; margin: 0 auto 12px; border-radius: 18px; overflow: hidden; background: #2b1b22; }
+  .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam video.mirror { transform: scaleX(-1); }
+  .cam .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 20px; font-size: .95rem; }
+  .cam .count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 7rem; font-weight: 700; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .45); pointer-events: none; }
+  .cam .count.pop { animation: pop .9s ease-out; }
+  @keyframes pop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(.9); opacity: .2; } }
+  .cam .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .cam .flash.go { animation: flash .45s ease-out; }
+  @keyframes flash { from { opacity: .95; } to { opacity: 0; } }
+  .cam .shot-no { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .4); color: #fff; font-size: .8rem; padding: 3px 12px; border-radius: 99px; }
+  .thumbs { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; min-height: 0; }
+  .thumbs canvas, .thumbs span { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #fbf1f4; border: 2px dashed var(--pink-soft); }
+  .thumbs canvas { border: none; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .row .main { flex: 2; font-size: 1.05rem; }
+  .row button { white-space: nowrap; }
+  .pick { display: block; text-align: center; margin-top: 10px; color: var(--muted); font-size: .85rem; cursor: pointer; text-decoration: underline; }
+  .pick input { display: none; }
+
+  #out { width: 100%; display: block; border-radius: 10px; touch-action: none; box-shadow: 0 8px 22px rgba(74, 43, 54, .18); margin-bottom: 12px; }
+  .hint { color: var(--muted); font-size: .78rem; text-align: center; margin: -4px 0 10px; }
+  .stickers { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 10px; }
+  .stickers button { font-size: 1.45rem; padding: 4px 0; background: #fbf1f4; border-radius: 12px; }
+  .tools { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tools button { flex: 1; padding: 8px 4px; font-size: .95rem; }
+  .tools[hidden] { display: none; }
+  input.cap { width: 100%; font: inherit; color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; outline: none; }
+  input.cap:focus { border-color: var(--pink-soft); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="./">← กลับ</a><span></span></div>
+  <h1>ตู้ถ่ายรูปของเรา 📸</h1>
+  <p class="sub">เลือกธีม เลือกแบบ แล้วยิ้มกว้างๆ นะ</p>
+
+  <section class="card">
+    <h2>ธีม</h2>
+    <div class="chips" id="themes"></div>
+    <h2>แบบ</h2>
+    <div class="chips" id="layouts"></div>
+  </section>
+
+  <section class="card" id="shoot">
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="msg" id="camMsg">กด "เปิดกล้อง" ได้เลย</div>
+      <div class="count" id="count"></div>
+      <div class="flash" id="flash"></div>
+      <div class="shot-no" id="shotNo" hidden></div>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row">
+      <button id="flip" title="สลับกล้อง">🔄</button>
+      <button class="main" id="go">📷 เปิดกล้อง</button>
+    </div>
+    <label class="pick">หรือเลือกรูปจากอัลบั้ม<input type="file" id="pickIn" accept="image/*" multiple></label>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <canvas id="out"></canvas>
+    <p class="hint">แตะสติกเกอร์เพื่อแปะ · ลากเพื่อย้าย · ใช้สองนิ้วย่อขยายหรือหมุน</p>
+    <div class="stickers" id="stickers"></div>
+    <div class="tools" id="tools" hidden>
+      <button data-t="small">➖</button>
+      <button data-t="big">➕</button>
+      <button data-t="rot">↻</button>
+      <button data-t="front">⬆️</button>
+      <button data-t="del">🗑️</button>
+    </div>
+    <input class="cap" id="cap" maxlength="40" placeholder="เขียนข้อความใต้รูป (ไม่ใส่ก็ได้)">
+    <div class="row">
+      <button id="again">📸 ถ่ายใหม่</button>
+      <button class="main" id="save">💾 บันทึกรูป</button>
+    </div>
+    <button id="share" style="width:100%;margin-top:8px" hidden>📤 แชร์</button>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const THEMES = {
+  xmas: {
+    name: "🎄 Xmas", note: "คริสต์มาส",
+    bg: ["#d23a3a", "#8e1b22"], pattern: "❄", patternColor: "rgba(255,255,255,.22)",
+    title: "Merry Christmas", titleColor: "#ffffff", subColor: "#ffe7a3", frame: "#ffffff",
+    corners: ["🎄", "🎁", "⭐", "❄️"],
+    stickers: ["🎄", "🎅", "🤶", "⛄", "🎁", "❄️", "🦌", "🔔", "🧦", "🍪", "⭐", "🕯️"],
+  },
+  hny: {
+    name: "🎆 HNY 2027", note: "ปีใหม่",
+    bg: ["#232a66", "#0b0d24"], pattern: "✦", patternColor: "rgba(255,214,107,.35)",
+    title: "Happy New Year 2027", titleColor: "#ffd66b", subColor: "#ffffff", frame: "#ffd66b",
+    corners: ["🎆", "🥂", "✨", "🎉"],
+    stickers: ["🎆", "🎇", "🥂", "🍾", "🎉", "🎊", "✨", "🧧", "🕛", "🎈", "🌟", "🐐"],
+  },
+  jk: {
+    name: "💗 James&Kitty", note: "ของเราสองคน",
+    bg: ["#ffe6ee", "#ffbfd2"], pattern: "♥", patternColor: "rgba(255,92,138,.18)",
+    title: "James & Kitty", titleColor: "#ff5c8a", subColor: "#a24b68", frame: "#ffffff",
+    corners: ["🐻", "🐱", "💗", "🌸"],
+    stickers: ["🐻", "🐱", "💗", "💕", "🌸", "🎀", "🫶", "😘", "🍓", "💌", "🧸", "💍"],
+  },
+};
+const COMMON = ["🥰", "😎", "👑", "✨", "💋", "🤍", "🌈", "😂", "🙈", "🐾", "☁️", "🍰"];
+
+// Canvas units. Strip: 3 landscape photos stacked. Grid: 2x2 portrait photos.
+const LAYOUTS = {
+  strip: (() => {
+    const W = 640, pad = 40, gap = 24, pw = W - pad * 2, ph = Math.round(pw * 3 / 4);
+    const slots = [0, 1, 2].map((i) => ({ x: pad, y: pad + i * (ph + gap), w: pw, h: ph }));
+    const foot = pad + 3 * ph + 2 * gap;
+    return { name: "3 รูปแนวตั้ง", note: "แบบสตริป", icon: "strip", n: 3, W, H: foot + 270, foot, slots };
+  })(),
+  grid: (() => {
+    const W = 1200, pad = 40, gap = 28, pw = (W - pad * 2 - gap) / 2, ph = Math.round(pw * 4 / 3);
+    const slots = [0, 1, 2, 3].map((i) => ({ x: pad + (i % 2) * (pw + gap), y: pad + Math.floor(i / 2) * (ph + gap), w: pw, h: ph }));
+    const foot = pad + 2 * ph + gap;
+    return { name: "2 × 2", note: "4 รูป", icon: "grid", n: 4, W, H: foot + 300, foot, slots };
+  })(),
+};
+
+let theme = localStorage.getItem("lovemepls-booth-theme") || "jk";
+let layout = localStorage.getItem("lovemepls-booth-layout") || "strip";
+if (!THEMES[theme]) theme = "jk";
+if (!LAYOUTS[layout]) layout = "strip";
+let shots = [];          // canvases sized to the slot
+let stickers = [];       // {e, x, y, s, r}
+let sel = -1;
+let stream = null, facing = "user", busy = false;
+
+// ---------- pickers ----------
+function drawChips() {
+  $("themes").innerHTML = Object.entries(THEMES).map(([k, t]) =>
+    `<button data-k="${k}" class="${k === theme ? "on" : ""}">${t.name}<small>${t.note}</small></button>`).join("");
+  $("layouts").innerHTML = Object.entries(LAYOUTS).map(([k, l]) =>
+    `<button data-k="${k}" class="${k === layout ? "on" : ""}"><span class="lay-icon ${l.icon}">${"<i></i>".repeat(l.n)}</span>${l.name}<small>${l.note}</small></button>`).join("");
+}
+$("themes").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  theme = b.dataset.k; localStorage.setItem("lovemepls-booth-theme", theme);
+  drawChips(); drawStickerBar(); render();
+};
+$("layouts").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b || busy || b.dataset.k === layout) return;
+  if (shots.length && !confirm("เปลี่ยนแบบแล้วต้องถ่ายใหม่นะ โอเคมั้ย")) return;
+  layout = b.dataset.k; localStorage.setItem("lovemepls-booth-layout", layout);
+  drawChips(); reset();
+};
+
+// ---------- camera ----------
+function fitCam() {
+  const s = LAYOUTS[layout].slots[0];
+  $("cam").style.aspectRatio = `${s.w} / ${s.h}`;
+  $("cam").style.maxWidth = s.h > s.w ? "360px" : "100%";
+}
+async function startCam() {
+  stopCam();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
+    });
+    $("video").srcObject = stream;
+    $("video").classList.toggle("mirror", facing === "user");
+    await $("video").play().catch(() => {});
+    $("camMsg").hidden = true;
+    return true;
+  } catch (err) {
+    $("camMsg").hidden = false;
+    $("camMsg").textContent = "เปิดกล้องไม่ได้ 🥲 ลองอนุญาตกล้องในเบราว์เซอร์ หรือเลือกรูปจากอัลบั้มแทนนะ";
+    return false;
+  }
+}
+function stopCam() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+}
+$("flip").onclick = async () => {
+  if (busy) return;
+  facing = facing === "user" ? "environment" : "user";
+  if (stream) await startCam();
+};
+
+// Crop the source to the slot's shape (cover) and keep it.
+function grab(src, sw, sh, mirror) {
+  const slot = LAYOUTS[layout].slots[0];
+  const c = document.createElement("canvas");
+  c.width = slot.w * 1.5; c.height = slot.h * 1.5;
+  const want = c.width / c.height;
+  let cw = sw, ch = sw / want;
+  if (ch > sh) { ch = sh; cw = sh * want; }
+  const x = c.getContext("2d");
+  if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); }
+  x.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+  return c;
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function countdown() {
+  for (const n of [3, 2, 1]) {
+    const el = $("count");
+    el.textContent = n; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    await wait(900);
+  }
+  $("count").textContent = "";
+}
+
+$("go").onclick = async () => {
+  if (busy) return;
+  if (!stream) {
+    $("go").disabled = true;
+    const ok = await startCam();
+    $("go").disabled = false;
+    if (ok) $("go").textContent = "📸 เริ่มถ่าย";
+    return;
+  }
+  busy = true; $("go").disabled = true; $("flip").disabled = true;
+  const L = LAYOUTS[layout];
+  const v = $("video");
+  while (shots.length < L.n) {
+    $("shotNo").hidden = false;
+    $("shotNo").textContent = `รูปที่ ${shots.length + 1} / ${L.n}`;
+    await countdown();
+    shots.push(grab(v, v.videoWidth, v.videoHeight, facing === "user"));
+    const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+    drawThumbs();
+    await wait(700);
+  }
+  $("shotNo").hidden = true;
+  busy = false; $("go").disabled = false; $("flip").disabled = false;
+  finish();
+};
+
+$("pickIn").onchange = async (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  const L = LAYOUTS[layout];
+  for (const f of files) {
+    if (shots.length >= L.n) break;
+    const img = await loadImg(URL.createObjectURL(f));
+    shots.push(grab(img, img.naturalWidth, img.naturalHeight, false));
+    URL.revokeObjectURL(img.src);
+  }
+  drawThumbs();
+  if (shots.length >= L.n) finish();
+};
+function loadImg(url) {
+  return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+}
+
+function drawThumbs() {
+  const L = LAYOUTS[layout];
+  const box = $("thumbs");
+  box.innerHTML = "";
+  for (let i = 0; i < L.n; i++) {
+    if (shots[i]) {
+      const t = document.createElement("canvas");
+      t.width = 104; t.height = 104;
+      const s = shots[i], m = Math.min(s.width, s.height);
+      t.getContext("2d").drawImage(s, (s.width - m) / 2, (s.height - m) / 2, m, m, 0, 0, 104, 104);
+      box.appendChild(t);
+    } else box.appendChild(document.createElement("span"));
+  }
+}
+
+function finish() {
+  stopCam();
+  $("go").textContent = "📷 เปิดกล้อง";
+  $("camMsg").hidden = false; $("camMsg").textContent = "ถ่ายครบแล้ว 💗";
+  $("shoot").hidden = true;
+  $("result").hidden = false;
+  stickers = []; sel = -1; showTools();
+  drawStickerBar();
+  render();
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function reset() {
+  shots = []; stickers = []; sel = -1;
+  $("result").hidden = true; $("shoot").hidden = false;
+  $("camMsg").hidden = !!stream;
+  $("camMsg").textContent = 'กด "เปิดกล้อง" ได้เลย';
+  fitCam(); drawThumbs();
+}
+$("again").onclick = async () => {
+  reset();
+  $("shoot").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (await startCam()) $("go").textContent = "📸 เริ่มถ่าย";
+};
+
+// ---------- compose ----------
+const out = $("out"), ctx = out.getContext("2d");
+function rand(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function fitText(text, max, size, weight = 700) {
+  do { ctx.font = `${weight} ${size}px Mali, sans-serif`; size -= 2; } while (ctx.measureText(text).width > max && size > 12);
+}
+const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function emoji(e, x, y, size, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(e, 0, size * 0.04);
+  ctx.restore();
+}
+function thaiDate() {
+  return new Date().toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
+}
+
+let queued = false;
+function render(showSel = true) {
+  const L = LAYOUTS[layout], T = THEMES[theme];
+  if (!shots.length || $("result").hidden) return;
+  if (out.width !== L.W) { out.width = L.W; out.height = L.H; }
+  const { W, H } = L, u = W / 640;
+
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // scattered pattern
+  const r = rand(7 + layout.length);
+  ctx.fillStyle = T.patternColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let i = 0; i < (W * H) / 9000; i++) {
+    ctx.font = `${Math.round((10 + r() * 22) * u)}px sans-serif`;
+    ctx.fillText(T.pattern, r() * W, r() * H);
+  }
+
+  // photos
+  L.slots.forEach((s, i) => {
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.22)"; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 4 * u;
+    ctx.fillStyle = T.frame; rrect(s.x - 7 * u, s.y - 7 * u, s.w + 14 * u, s.h + 14 * u, 18 * u); ctx.fill();
+    ctx.restore();
+    ctx.save(); rrect(s.x, s.y, s.w, s.h, 12 * u); ctx.clip();
+    if (shots[i]) ctx.drawImage(shots[i], s.x, s.y, s.w, s.h);
+    else { ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(s.x, s.y, s.w, s.h); }
+    ctx.restore();
+  });
+
+  // corner decorations on the photo area
+  const first = L.slots[0], last = L.slots[L.slots.length - 1], cs = 54 * u;
+  emoji(T.corners[0], first.x + 4 * u, first.y + 4 * u, cs, -0.25);
+  emoji(T.corners[1], W - first.x - 4 * u, first.y + 4 * u, cs, 0.25);
+
+  // footer
+  const fy = L.foot, fh = H - fy, cap = $("cap").value.trim();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = T.titleColor;
+  fitText(T.title, W - 200 * u, 58 * u);
+  const ty = fy + fh * (cap ? 0.34 : 0.42);
+  ctx.fillText(T.title, W / 2, ty);
+  ctx.fillStyle = T.subColor;
+  if (cap) {
+    fitText(cap, W - 160 * u, 30 * u, 600);
+    ctx.fillText(cap, W / 2, ty + 52 * u);
+  }
+  ctx.font = `400 ${20 * u}px Mali, sans-serif`;
+  ctx.globalAlpha = .85;
+  ctx.fillText(`${theme === "jk" ? "" : "James & Kitty · "}${thaiDate()}`, W / 2, ty + (cap ? 92 : 56) * u);
+  ctx.globalAlpha = 1;
+  emoji(T.corners[2], 56 * u, fy + fh * 0.45, 52 * u, -0.2);
+  emoji(T.corners[3], W - 56 * u, fy + fh * 0.45, 52 * u, 0.2);
+  void last;
+
+  // stickers
+  stickers.forEach((s, i) => {
+    emoji(s.e, s.x, s.y, s.s, s.r);
+    if (showSel && i === sel) {
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r);
+      ctx.setLineDash([10 * u, 8 * u]); ctx.lineWidth = 3 * u; ctx.strokeStyle = "#ff5c8a";
+      const h = s.s * 0.66; ctx.strokeRect(-h, -h, h * 2, h * 2);
+      ctx.restore();
+    }
+  });
+}
+function schedule() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; render(); });
+}
+$("cap").oninput = schedule;
+
+// ---------- stickers ----------
+function drawStickerBar() {
+  const list = [...new Set(THEMES[theme].stickers.concat(COMMON))].slice(0, 24);
+  $("stickers").innerHTML = list.map((e) => `<button>${e}</button>`).join("");
+}
+$("stickers").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const L = LAYOUTS[layout];
+  const jitter = () => (Math.random() - 0.5) * L.W * 0.3;
+  stickers.push({ e: b.textContent, x: L.W / 2 + jitter(), y: L.foot / 2 + jitter(), s: L.W * 0.16, r: (Math.random() - 0.5) * 0.5 });
+  sel = stickers.length - 1; showTools(); schedule();
+};
+function showTools() { $("tools").hidden = sel < 0; }
+$("tools").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b || sel < 0) return;
+  const s = stickers[sel], W = LAYOUTS[layout].W;
+  switch (b.dataset.t) {
+    case "small": s.s = Math.max(W * 0.05, s.s / 1.2); break;
+    case "big": s.s = Math.min(W * 0.8, s.s * 1.2); break;
+    case "rot": s.r += Math.PI / 12; break;
+    case "front": stickers.push(stickers.splice(sel, 1)[0]); sel = stickers.length - 1; break;
+    case "del": stickers.splice(sel, 1); sel = -1; break;
+  }
+  showTools(); schedule();
+};
+
+const pts = new Map();
+let drag = null, pinch = null;
+function toCanvas(e) {
+  const b = out.getBoundingClientRect();
+  return { x: (e.clientX - b.left) * out.width / b.width, y: (e.clientY - b.top) * out.height / b.height };
+}
+function hit(p) {
+  for (let i = stickers.length - 1; i >= 0; i--) {
+    const s = stickers[i];
+    if (Math.hypot(p.x - s.x, p.y - s.y) < s.s * 0.7) return i;
+  }
+  return -1;
+}
+function pinchStart() {
+  const [a, b] = [...pts.values()], s = stickers[sel];
+  pinch = { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), s: s.s, r: s.r };
+  drag = null;
+}
+out.addEventListener("pointerdown", (e) => {
+  const p = toCanvas(e);
+  pts.set(e.pointerId, p);
+  try { out.setPointerCapture(e.pointerId); } catch (err) {}
+  if (pts.size === 2 && sel >= 0) { pinchStart(); return; }
+  if (pts.size > 1) return;
+  sel = hit(p);
+  if (sel >= 0) drag = { dx: stickers[sel].x - p.x, dy: stickers[sel].y - p.y };
+  showTools(); schedule();
+});
+out.addEventListener("pointermove", (e) => {
+  if (!pts.has(e.pointerId)) return;
+  const p = toCanvas(e);
+  pts.set(e.pointerId, p);
+  if (sel < 0) return;
+  const s = stickers[sel];
+  if (pinch && pts.size === 2) {
+    const [a, b] = [...pts.values()];
+    const W = LAYOUTS[layout].W;
+    s.s = Math.min(W * 0.8, Math.max(W * 0.05, pinch.s * Math.hypot(b.x - a.x, b.y - a.y) / pinch.d));
+    s.r = pinch.r + Math.atan2(b.y - a.y, b.x - a.x) - pinch.a;
+    s.x = (a.x + b.x) / 2; s.y = (a.y + b.y) / 2;
+  } else if (drag) {
+    s.x = p.x + drag.dx; s.y = p.y + drag.dy;
+  }
+  schedule();
+});
+const lift = (e) => {
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 1 && sel >= 0) {
+    const p = [...pts.values()][0];
+    drag = { dx: stickers[sel].x - p.x, dy: stickers[sel].y - p.y };
+  }
+  if (!pts.size) drag = null;
+};
+out.addEventListener("pointerup", lift);
+out.addEventListener("pointercancel", lift);
+
+// ---------- save / share ----------
+function blob() {
+  render(false);
+  return new Promise((ok) => out.toBlob((b) => { render(); ok(b); }, "image/jpeg", 0.92));
+}
+const fileName = () => `james-kitty-${theme}-${Date.now()}.jpg`;
+$("save").onclick = async () => {
+  const b = await blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([""], "x.jpg", { type: "image/jpeg" })] }));
+$("share").hidden = !canShareFiles;
+$("share").onclick = async () => {
+  const b = await blob();
+  try { await navigator.share({ files: [new File([b], fileName(), { type: "image/jpeg" })], title: "James & Kitty 📸" }); }
+  catch (err) { /* cancelled */ }
+};
+
+// ---------- start ----------
+drawChips(); drawStickerBar(); fitCam(); drawThumbs();
+if (document.fonts) document.fonts.load("700 40px Mali").then(() => render());
+window.addEventListener("pagehide", stopCam);
+document.addEventListener("visibilitychange", () => { if (document.hidden && !busy) { stopCam(); if (!$("shoot").hidden) { $("go").textContent = "📷 เปิดกล้อง"; $("camMsg").hidden = false; } } });
+</script>
+</body>
+</html>
