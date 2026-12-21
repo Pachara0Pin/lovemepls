@@ -37,6 +37,8 @@
   h2 { font-size: .95rem; margin: 0 0 8px; }
 
   .chips { display: flex; gap: 8px; margin-bottom: 14px; }
+  .chips { flex-wrap: wrap; }
+  #themes button { flex: 1 1 40%; }
   .chips button { flex: 1; padding: 10px 6px; font-size: .9rem; background: #fbf1f4; border: 2px solid transparent; line-height: 1.3; }
   .chips button.on { border-color: var(--pink); background: var(--pink-soft); }
   .chips button small { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; }
@@ -48,7 +50,7 @@
   .lay-icon.grid { grid-template-columns: 8px 8px; }
   .lay-icon.grid i { height: 10px; }
 
-  .cam { position: relative; margin: 0 auto 12px; border-radius: 18px; overflow: hidden; background: #2b1b22; }
+  .cam { position: relative; margin: 0 auto 12px; border-radius: 18px; overflow: hidden; background: #2b1b22; border: 8px solid #fff; box-shadow: 0 0 0 1px #f1dfe5, 0 8px 22px rgba(74, 43, 54, .18); }
   .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cam video.mirror { transform: scaleX(-1); }
   .cam .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 20px; font-size: .95rem; }
@@ -73,6 +75,17 @@
   .hint { color: var(--muted); font-size: .78rem; text-align: center; margin: -4px 0 10px; }
   .stickers { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 10px; }
   .stickers button { font-size: 1.45rem; padding: 4px 0; background: #fbf1f4; border-radius: 12px; }
+  .stickers button img { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto; }
+  .stickers.props button { background: #fff0e6; }
+  .shelf { font-size: .8rem; color: var(--muted); margin: 0 0 4px; }
+  .stage {
+    padding: 18px 14px; border-radius: 18px; margin-bottom: 12px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 200, 200, .25), transparent 60%),
+      linear-gradient(rgba(0, 0, 0, .28), transparent 25%, transparent 75%, rgba(0, 0, 0, .35)),
+      repeating-linear-gradient(90deg, #6e0c18 0 10px, #9e1a2b 16px, #b8263a 22px, #9e1a2b 28px, #6e0c18 36px);
+  }
+  .stage #out { margin-bottom: 0; }
   .tools { display: flex; gap: 6px; margin-bottom: 12px; }
   .tools button { flex: 1; padding: 8px 4px; font-size: .95rem; }
   .tools[hidden] { display: none; }
@@ -111,8 +124,11 @@
   </section>
 
   <section class="card" id="result" hidden>
-    <canvas id="out"></canvas>
+    <div class="stage"><canvas id="out"></canvas></div>
     <p class="hint">แตะสติกเกอร์เพื่อแปะ · ลากเพื่อย้าย · ใช้สองนิ้วย่อขยายหรือหมุน</p>
+    <p class="shelf">🎩 พร็อพ</p>
+    <div class="stickers props" id="props"></div>
+    <p class="shelf">✨ สติกเกอร์</p>
     <div class="stickers" id="stickers"></div>
     <div class="tools" id="tools" hidden>
       <button data-t="small">➖</button>
@@ -134,6 +150,13 @@
 const $ = (id) => document.getElementById(id);
 
 const THEMES = {
+  classic: {
+    name: "📸 Classic", note: "ตู้ถ่ายรูป", flat: true,
+    bg: ["#ffffff", "#ffffff"], pattern: "", patternColor: "transparent",
+    title: "James & Kitty", titleColor: "#2b2b2b", subColor: "#7a6a70", frame: "#ffffff",
+    corners: [],
+    stickers: ["💗", "💕", "⭐", "✨", "💋", "😘", "🫶", "🐻", "🐱", "🌸", "🎀", "💌"],
+  },
   xmas: {
     name: "🎄 Xmas", note: "คริสต์มาส",
     bg: ["#d23a3a", "#8e1b22"], pattern: "❄", patternColor: "rgba(255,255,255,.22)",
@@ -156,6 +179,36 @@ const THEMES = {
     stickers: ["🐻", "🐱", "💗", "💕", "🌸", "🎀", "🫶", "😘", "🍓", "💌", "🧸", "💍"],
   },
 };
+const W4 = (w, h, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 4}" height="${h * 4}">${body}</svg>`;
+const CUT = 'stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke"';
+const PROPS = {
+  hat: W4(110, 100, `<g ${CUT}><ellipse cx="55" cy="80" rx="50" ry="12" fill="#151518"/><path d="M28 12 Q28 6 34 6 H76 Q82 6 82 12 V80 H28 Z" fill="#151518"/></g>
+    <rect x="28" y="58" width="54" height="11" fill="#e9e9ef"/><ellipse cx="55" cy="80" rx="50" ry="12" fill="#151518"/><rect x="28" y="69" width="54" height="11" fill="#151518"/>
+    <rect x="35" y="12" width="7" height="42" rx="3.5" fill="#fff" opacity=".22"/>`),
+  glasses: W4(170, 64, `<g fill="none" stroke-linecap="round">
+    <g stroke="#fff" stroke-width="22"><rect x="12" y="12" width="62" height="40" rx="14"/><rect x="96" y="12" width="62" height="40" rx="14"/><path d="M74 26 Q85 18 96 26"/></g>
+    <g stroke="#c9468f" stroke-width="11"><rect x="12" y="12" width="62" height="40" rx="14"/><rect x="96" y="12" width="62" height="40" rx="14"/><path d="M74 26 Q85 18 96 26"/></g></g>
+    <rect x="17" y="17" width="52" height="30" rx="10" fill="#fff" opacity=".18"/><rect x="101" y="17" width="52" height="30" rx="10" fill="#fff" opacity=".18"/>`),
+  stache: W4(130, 50, `<path ${CUT} fill="#2a2627" d="M65 16 C56 4 36 2 24 14 C16 22 8 22 4 16 C2 32 18 44 38 38 C50 34 58 28 65 26 C72 28 80 34 92 38 C112 44 128 32 126 16 C122 22 114 22 106 14 C94 2 74 4 65 16 Z"/>`),
+  bow: W4(110, 60, `<defs><pattern id="d" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#5fb3b3"/><circle cx="6" cy="6" r="2.4" fill="#fff"/></pattern></defs>
+    <g ${CUT} fill="url(#d)"><path d="M55 30 L8 6 Q2 30 8 54 Z"/><path d="M55 30 L102 6 Q108 30 102 54 Z"/></g><rect x="45" y="18" width="20" height="24" rx="6" fill="#3f8f8f" stroke="#fff" stroke-width="4"/>`),
+  stars: W4(150, 90, `<path d="M18 86 Q75 30 132 86" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M18 86 Q75 30 132 86" fill="none" stroke="#2f6fd6" stroke-width="7" stroke-linecap="round"/>
+    <path d="M50 60 L42 34 M100 60 L108 34" stroke="#555" stroke-width="2.5"/>
+    <g ${CUT} fill="#2f8fe0"><path d="M42 4 L48 18 L63 19 L52 29 L55 44 L42 36 L29 44 L32 29 L21 19 L36 18 Z"/><path d="M108 4 L114 18 L129 19 L118 29 L121 44 L108 36 L95 44 L98 29 L87 19 L102 18 Z"/></g>`),
+  lips: W4(110, 56, `<g ${CUT}><path fill="#e0263f" d="M6 26 C20 6 40 4 55 16 C70 4 90 6 104 26 C88 48 70 52 55 52 C40 52 22 48 6 26 Z"/></g><path d="M10 26 Q55 34 100 26" stroke="#9e1027" stroke-width="3" fill="none"/><ellipse cx="38" cy="16" rx="9" ry="3" fill="#fff" opacity=".35"/>`),
+  hearts: W4(170, 70, `<g ${CUT} fill="#ff4f86"><path d="M42 64 C10 44 4 26 12 14 C20 2 36 4 42 16 C48 4 64 2 72 14 C80 26 74 44 42 64 Z"/><path d="M128 64 C96 44 90 26 98 14 C106 2 122 4 128 16 C134 4 150 2 158 14 C166 26 160 44 128 64 Z"/></g>
+    <path d="M72 24 Q85 16 98 24" fill="none" stroke="#ff4f86" stroke-width="7" stroke-linecap="round"/><g fill="#fff" opacity=".3"><ellipse cx="26" cy="20" rx="7" ry="4"/><ellipse cx="112" cy="20" rx="7" ry="4"/></g>`),
+  crown: W4(110, 70, `<g ${CUT}><path fill="#f5bf2e" d="M8 62 L4 14 L30 36 L55 4 L80 36 L106 14 L102 62 Z"/></g><rect x="8" y="50" width="94" height="12" fill="#e0a516"/>
+    <circle cx="30" cy="56" r="4" fill="#e0263f"/><circle cx="55" cy="56" r="4" fill="#2f8fe0"/><circle cx="80" cy="56" r="4" fill="#e0263f"/><circle cx="55" cy="4" r="5" fill="#fff"/>`),
+};
+const PROP_IMG = {};
+for (const [k, svg] of Object.entries(PROPS)) {
+  const i = new Image();
+  i.onload = () => schedule();
+  i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  PROP_IMG[k] = i;
+}
 const COMMON = ["🥰", "😎", "👑", "✨", "💋", "🤍", "🌈", "😂", "🙈", "🐾", "☁️", "🍰"];
 
 // Canvas units. Strip: 3 landscape photos stacked. Grid: 2x2 portrait photos.
@@ -174,9 +227,9 @@ const LAYOUTS = {
   })(),
 };
 
-let theme = localStorage.getItem("lovemepls-booth-theme") || "jk";
+let theme = localStorage.getItem("lovemepls-booth-theme") || "classic";
 let layout = localStorage.getItem("lovemepls-booth-layout") || "strip";
-if (!THEMES[theme]) theme = "jk";
+if (!THEMES[theme]) theme = "classic";
 if (!LAYOUTS[layout]) layout = "strip";
 let shots = [];          // canvases sized to the slot
 let stickers = [];       // {e, x, y, s, r}
@@ -367,7 +420,7 @@ let queued = false;
 function render(showSel = true) {
   const L = LAYOUTS[layout], T = THEMES[theme];
   if (!shots.length || $("result").hidden) return;
-  if (out.width !== L.W) { out.width = L.W; out.height = L.H; }
+  if (out.width !== L.W || out.height !== L.H) { out.width = L.W; out.height = L.H; }
   const { W, H } = L, u = W / 640;
 
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -377,18 +430,20 @@ function render(showSel = true) {
   // scattered pattern
   const r = rand(7 + layout.length);
   ctx.fillStyle = T.patternColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (let i = 0; i < (W * H) / 9000; i++) {
+  for (let i = 0; T.pattern && i < (W * H) / 9000; i++) {
     ctx.font = `${Math.round((10 + r() * 22) * u)}px sans-serif`;
     ctx.fillText(T.pattern, r() * W, r() * H);
   }
 
   // photos
   L.slots.forEach((s, i) => {
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.22)"; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 4 * u;
-    ctx.fillStyle = T.frame; rrect(s.x - 7 * u, s.y - 7 * u, s.w + 14 * u, s.h + 14 * u, 18 * u); ctx.fill();
-    ctx.restore();
-    ctx.save(); rrect(s.x, s.y, s.w, s.h, 12 * u); ctx.clip();
+    if (!T.flat) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.22)"; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 4 * u;
+      ctx.fillStyle = T.frame; rrect(s.x - 7 * u, s.y - 7 * u, s.w + 14 * u, s.h + 14 * u, 18 * u); ctx.fill();
+      ctx.restore();
+    }
+    ctx.save(); rrect(s.x, s.y, s.w, s.h, (T.flat ? 2 : 12) * u); ctx.clip();
     if (shots[i]) ctx.drawImage(shots[i], s.x, s.y, s.w, s.h);
     else { ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(s.x, s.y, s.w, s.h); }
     ctx.restore();
@@ -396,8 +451,10 @@ function render(showSel = true) {
 
   // corner decorations on the photo area
   const first = L.slots[0], last = L.slots[L.slots.length - 1], cs = 54 * u;
-  emoji(T.corners[0], first.x + 4 * u, first.y + 4 * u, cs, -0.25);
-  emoji(T.corners[1], W - first.x - 4 * u, first.y + 4 * u, cs, 0.25);
+  if (T.corners.length) {
+    emoji(T.corners[0], first.x + 4 * u, first.y + 4 * u, cs, -0.25);
+    emoji(T.corners[1], W - first.x - 4 * u, first.y + 4 * u, cs, 0.25);
+  }
 
   // footer
   const fy = L.foot, fh = H - fy, cap = $("cap").value.trim();
@@ -413,19 +470,30 @@ function render(showSel = true) {
   }
   ctx.font = `400 ${20 * u}px Mali, sans-serif`;
   ctx.globalAlpha = .85;
-  ctx.fillText(`${theme === "jk" ? "" : "James & Kitty · "}${thaiDate()}`, W / 2, ty + (cap ? 92 : 56) * u);
+  ctx.fillText(`${T.title === "James & Kitty" ? "" : "James & Kitty · "}${thaiDate()}`, W / 2, ty + (cap ? 92 : 56) * u);
   ctx.globalAlpha = 1;
-  emoji(T.corners[2], 56 * u, fy + fh * 0.45, 52 * u, -0.2);
-  emoji(T.corners[3], W - 56 * u, fy + fh * 0.45, 52 * u, 0.2);
+  if (T.corners.length) {
+    emoji(T.corners[2], 56 * u, fy + fh * 0.45, 52 * u, -0.2);
+    emoji(T.corners[3], W - 56 * u, fy + fh * 0.45, 52 * u, 0.2);
+  }
   void last;
 
   // stickers
   stickers.forEach((s, i) => {
-    emoji(s.e, s.x, s.y, s.s, s.r);
+    const [bw, bh] = box(s);
+    if (s.p) {
+      const img = PROP_IMG[s.p];
+      if (img.complete && img.naturalWidth) {
+        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r);
+        ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 8 * u; ctx.shadowOffsetY = 3 * u;
+        ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      }
+    } else emoji(s.e, s.x, s.y, s.s, s.r);
     if (showSel && i === sel) {
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r);
       ctx.setLineDash([10 * u, 8 * u]); ctx.lineWidth = 3 * u; ctx.strokeStyle = "#ff5c8a";
-      const h = s.s * 0.66; ctx.strokeRect(-h, -h, h * 2, h * 2);
+      const pd = 6 * u; ctx.strokeRect(-bw / 2 - pd, -bh / 2 - pd, bw + pd * 2, bh + pd * 2);
       ctx.restore();
     }
   });
@@ -442,12 +510,31 @@ function drawStickerBar() {
   const list = [...new Set(THEMES[theme].stickers.concat(COMMON))].slice(0, 24);
   $("stickers").innerHTML = list.map((e) => `<button>${e}</button>`).join("");
 }
+$("props").innerHTML = Object.keys(PROPS).map((k) => `<button data-p="${k}"><img src="${PROP_IMG[k].src}" alt=""></button>`).join("");
+// Width of the sticker box; props keep their own shape.
+function box(s) {
+  if (!s.p) return [s.s * 1.15, s.s * 1.15];
+  const i = PROP_IMG[s.p], a = (i.naturalHeight || 1) / (i.naturalWidth || 1);
+  return [s.s, s.s * a];
+}
+function addSticker(st) {
+  const L = LAYOUTS[layout];
+  // land on the photo the user is looking at, near the middle of the canvas view
+  const b = out.getBoundingClientRect(), mid = (innerHeight / 2 - b.top) * L.H / b.height;
+  const slot = L.slots.reduce((a, s) => Math.abs(s.y + s.h / 2 - mid) < Math.abs(a.y + a.h / 2 - mid) ? s : a);
+  const jitter = () => (Math.random() - 0.5) * slot.w * 0.2;
+  stickers.push(Object.assign({ x: slot.x + slot.w / 2 + jitter(), y: slot.y + slot.h / 2 + jitter(), r: (Math.random() - 0.5) * 0.3 }, st));
+  sel = stickers.length - 1; showTools(); schedule();
+}
 $("stickers").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  const L = LAYOUTS[layout];
-  const jitter = () => (Math.random() - 0.5) * L.W * 0.3;
-  stickers.push({ e: b.textContent, x: L.W / 2 + jitter(), y: L.foot / 2 + jitter(), s: L.W * 0.16, r: (Math.random() - 0.5) * 0.5 });
-  sel = stickers.length - 1; showTools(); schedule();
+  addSticker({ e: b.textContent, s: LAYOUTS[layout].slots[0].w * 0.22 });
+};
+$("props").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const w = LAYOUTS[layout].slots[0].w;
+  const size = { hat: .34, glasses: .5, stache: .34, bow: .3, stars: .5, lips: .26, hearts: .5, crown: .34 }[b.dataset.p];
+  addSticker({ p: b.dataset.p, s: w * size, r: 0 });
 };
 function showTools() { $("tools").hidden = sel < 0; }
 $("tools").onclick = (e) => {
@@ -472,7 +559,9 @@ function toCanvas(e) {
 function hit(p) {
   for (let i = stickers.length - 1; i >= 0; i--) {
     const s = stickers[i];
-    if (Math.hypot(p.x - s.x, p.y - s.y) < s.s * 0.7) return i;
+    const [bw, bh] = box(s), dx = p.x - s.x, dy = p.y - s.y;
+    const lx = dx * Math.cos(-s.r) - dy * Math.sin(-s.r), ly = dx * Math.sin(-s.r) + dy * Math.cos(-s.r);
+    if (Math.abs(lx) < bw / 2 + 12 && Math.abs(ly) < Math.max(bh, 60) / 2 + 12) return i;
   }
   return -1;
 }
