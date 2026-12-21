@@ -77,6 +77,8 @@
   .stickers button { font-size: 1.45rem; padding: 4px 0; background: #fbf1f4; border-radius: 12px; }
   .stickers button img { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto; }
   .stickers.props button { background: #fff0e6; }
+  .stickers.xmas button { background: #eef6ee; padding: 3px 0; }
+  .stickers.xmas button img { width: 34px; height: 34px; }
   .shelf { font-size: .8rem; color: var(--muted); margin: 0 0 4px; }
   .custom h3 { font-size: .9rem; margin: 14px 0 8px; }
   .custom h3:first-child { margin-top: 4px; }
@@ -154,6 +156,8 @@
     </div>
     <p class="shelf" style="margin-top:14px">🎩 พร็อพ</p>
     <div class="stickers props" id="props"></div>
+    <p class="shelf">🎄 พร็อพคริสต์มาส</p>
+    <div class="stickers props xmas" id="xprops"></div>
     <p class="shelf">✨ สติกเกอร์</p>
     <div class="stickers" id="stickers"></div>
     <div class="tools" id="tools" hidden>
@@ -178,7 +182,7 @@ const THEMES = {
   classic: {
     name: "📸 Classic", note: "ตู้ถ่ายรูป", flat: true,
     bg: ["#ffffff", "#ffffff"], pattern: "", patternColor: "transparent",
-    title: "James & Kitty", titleColor: "#2b2b2b", subColor: "#7a6a70", frame: "#ffffff",
+    title: "", titleColor: "#2b2b2b", subColor: "#7a6a70", frame: "#ffffff",
     corners: [],
     stickers: ["💗", "💕", "⭐", "✨", "💋", "😘", "🫶", "🐻", "🐱", "🌸", "🎀", "💌"],
   },
@@ -199,7 +203,7 @@ const THEMES = {
   jk: {
     name: "💗 James&Kitty", note: "ของเราสองคน",
     bg: ["#ffe6ee", "#ffbfd2"], pattern: "♥", patternColor: "rgba(255,92,138,.18)",
-    title: "James & Kitty", titleColor: "#ff5c8a", subColor: "#a24b68", frame: "#ffffff",
+    title: "", titleColor: "#ff5c8a", subColor: "#a24b68", frame: "#ffffff",
     corners: ["🐻", "🐱", "💗", "🌸"],
     stickers: ["🐻", "🐱", "💗", "💕", "🌸", "🎀", "🫶", "😘", "🍓", "💌", "🧸", "💍"],
   },
@@ -227,6 +231,12 @@ const PROPS = {
   crown: W4(110, 70, `<g ${CUT}><path fill="#f5bf2e" d="M8 62 L4 14 L30 36 L55 4 L80 36 L106 14 L102 62 Z"/></g><rect x="8" y="50" width="94" height="12" fill="#e0a516"/>
     <circle cx="30" cy="56" r="4" fill="#e0263f"/><circle cx="55" cy="56" r="4" fill="#2f8fe0"/><circle cx="80" cy="56" r="4" fill="#e0263f"/><circle cx="55" cy="4" r="5" fill="#fff"/>`),
 };
+// Hand-drawn Christmas props (cut out to transparent webp in props/).
+const XMAS = ["tree", "gifts", "cake", "cat", "dog", "bear", "polar-bear", "party-hat",
+  "bow-1", "bow-2", "bow-3", "bow-4",
+  ...Array.from({ length: 12 }, (_, i) => `ornament-${i + 1}`),
+  ...Array.from({ length: 10 }, (_, i) => `candle-${i + 1}`)];
+const XMAS_SIZE = { tree: .45, gifts: .42, cake: .42, cat: .4, dog: .55, bear: .36, "polar-bear": .42, "party-hat": .3, bow: .3, ornament: .18, candle: .17 };
 const PROP_IMG = {};
 for (const [k, svg] of Object.entries(PROPS)) {
   const i = new Image();
@@ -519,9 +529,6 @@ function emoji(e, x, y, size, rot = 0) {
   ctx.fillText(e, 0, size * 0.04);
   ctx.restore();
 }
-function thaiDate() {
-  return new Date().toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
-}
 
 let queued = false;
 function render(showSel = true) {
@@ -593,19 +600,18 @@ function render(showSel = true) {
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const titleColor = !look.bg ? T.titleColor : dark ? "#ffffff" : theme === "jk" || look.bg === "#ffc9d9" ? "#e0457a" : "#2b2b2b";
   const subColor = !look.bg ? T.subColor : dark ? "#f1e6ea" : "#5d4650";
-  ctx.fillStyle = titleColor;
-  fitText(T.title, W - 200 * u, 58 * u);
-  const ty = fy + fh * (cap ? 0.34 : 0.42);
-  ctx.fillText(T.title, W / 2, ty);
-  ctx.fillStyle = subColor;
-  if (cap) {
-    fitText(cap, W - 160 * u, 44 * u, 700, "Caveat, Mali");
-    ctx.fillText(cap, W / 2, ty + 54 * u);
+  // only the theme's greeting (if it has one) and the caption the user typed
+  const mid = fy + fh * 0.45;
+  if (T.title) {
+    ctx.fillStyle = titleColor;
+    fitText(T.title, W - 200 * u, 58 * u);
+    ctx.fillText(T.title, W / 2, cap ? mid - 26 * u : mid);
   }
-  ctx.font = `400 ${20 * u}px Mali, sans-serif`;
-  ctx.globalAlpha = .85;
-  ctx.fillText(`${T.title === "James & Kitty" ? "" : "James & Kitty · "}${thaiDate()}`, W / 2, ty + (cap ? 98 : 56) * u);
-  ctx.globalAlpha = 1;
+  if (cap) {
+    ctx.fillStyle = T.title ? subColor : titleColor;
+    fitText(cap, W - 160 * u, (T.title ? 44 : 64) * u, 700, "Caveat, Mali");
+    ctx.fillText(cap, W / 2, T.title ? mid + 34 * u : mid);
+  }
   if (T.corners.length) {
     emoji(T.corners[2], 56 * u, fy + fh * 0.45, 52 * u, -0.2);
     emoji(T.corners[3], W - 56 * u, fy + fh * 0.45, 52 * u, 0.2);
@@ -644,6 +650,17 @@ function drawStickerBar() {
   const list = [...new Set(THEMES[theme].stickers.concat(COMMON))].slice(0, 24);
   $("stickers").innerHTML = list.map((e) => `<button>${e}</button>`).join("");
 }
+$("xprops").innerHTML = XMAS.map((k) => `<button data-p="${k}"><img src="props/${k}.webp" alt="" loading="lazy"></button>`).join("");
+function xmasImg(k) {
+  if (!PROP_IMG[k]) { const i = new Image(); i.onload = () => schedule(); i.src = `props/${k}.webp`; PROP_IMG[k] = i; }
+  return PROP_IMG[k];
+}
+$("xprops").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const k = b.dataset.p, img = xmasImg(k);
+  const add = () => addSticker({ p: k, s: LAYOUTS[layout].slots[0].w * (XMAS_SIZE[k] || XMAS_SIZE[k.replace(/-\d+$/, "")] || .3), r: 0 });
+  if (img.complete && img.naturalWidth) add(); else img.addEventListener("load", add, { once: true });
+};
 $("props").innerHTML = Object.keys(PROPS).map((k) => `<button data-p="${k}"><img src="${PROP_IMG[k].src}" alt=""></button>`).join("");
 // Width of the sticker box; props keep their own shape.
 function box(s) {
@@ -748,7 +765,7 @@ function blob() {
   render(false);
   return new Promise((ok) => out.toBlob((b) => { render(); ok(b); }, "image/jpeg", 0.92));
 }
-const fileName = () => `james-kitty-${theme}-${Date.now()}.jpg`;
+const fileName = () => `photobooth-${theme}-${Date.now()}.jpg`;
 $("save").onclick = async () => {
   const b = await blob();
   const a = document.createElement("a");
@@ -760,7 +777,7 @@ const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new 
 $("share").hidden = !canShareFiles;
 $("share").onclick = async () => {
   const b = await blob();
-  try { await navigator.share({ files: [new File([b], fileName(), { type: "image/jpeg" })], title: "James & Kitty 📸" }); }
+  try { await navigator.share({ files: [new File([b], fileName(), { type: "image/jpeg" })], title: "ตู้ถ่ายรูป 📸" }); }
   catch (err) { /* cancelled */ }
 };
 
