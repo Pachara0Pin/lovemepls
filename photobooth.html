@@ -49,6 +49,17 @@
   .lay-icon.strip i { height: 6px; }
   .lay-icon.grid { grid-template-columns: 8px 8px; }
   .lay-icon.grid i { height: 10px; }
+  .lay-icon.strip4 { grid-template-columns: 14px; gap: 1px; }
+  .lay-icon.strip4 i { height: 5px; }
+  .lay-icon.one { grid-template-columns: 14px; }
+  .lay-icon.one i { height: 18px; }
+  #layouts button { flex: 1 1 40%; }
+  .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .frames button { padding: 0 0 3px; background: none; font-size: .72rem; font-weight: 600; color: var(--muted); }
+  .frames i { display: block; height: 54px; border-radius: 10px; border: 3px solid transparent; position: relative; margin-bottom: 2px; }
+  .frames i b { position: absolute; inset: 11px; border-radius: 5px; }
+  .frames button.on { color: var(--pink); }
+  .frames button.on i { border-color: var(--pink); }
 
   .cam { position: relative; margin: 0 auto 12px; border-radius: 18px; overflow: hidden; background: #2b1b22; border: 8px solid #fff; box-shadow: 0 0 0 1px #f1dfe5, 0 8px 22px rgba(74, 43, 54, .18); }
   .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -145,12 +156,18 @@
     <div class="stage"><canvas id="out"></canvas></div>
     <p class="hint">แตะสติกเกอร์เพื่อแปะ · ลากเพื่อย้าย · ใช้สองนิ้วย่อขยายหรือหมุน</p>
     <div class="custom">
+      <div id="frameBox" hidden>
+        <h3>🖼️ แบบเฟรม</h3>
+        <div class="frames" id="frames"></div>
+      </div>
       <h3>🎞️ ฟิลเตอร์</h3>
       <div class="filters" id="filters"></div>
-      <h3>🎨 สีพื้นหลัง</h3>
-      <div class="swatches" id="swatches"></div>
-      <h3>🧵 ลายพื้นหลัง</h3>
-      <div class="patterns" id="patterns"></div>
+      <div id="bgBox">
+        <h3>🎨 สีพื้นหลัง</h3>
+        <div class="swatches" id="swatches"></div>
+        <h3>🧵 ลายพื้นหลัง</h3>
+        <div class="patterns" id="patterns"></div>
+      </div>
       <h3>✏️ ข้อความ</h3>
       <input class="cap" id="cap" maxlength="40" placeholder="our little moments · เขียนอะไรก็ได้">
     </div>
@@ -179,6 +196,13 @@
 const $ = (id) => document.getElementById(id);
 
 const THEMES = {
+  painted: {
+    name: "🖌️ Painted", note: "เฟรมเพ้นท์มือ", painted: true, filter: "bw",
+    bg: ["#f6f1e7", "#f6f1e7"], pattern: "", patternColor: "transparent",
+    title: "", titleColor: "#3a2a2a", subColor: "#3a2a2a", frame: "#ffffff",
+    corners: [],
+    stickers: ["⭐", "✨", "💗", "🤍", "🖤", "🌷", "🍒", "🎀", "💌", "🫶", "😘", "🌙"],
+  },
   classic: {
     name: "📸 Classic", note: "ตู้ถ่ายรูป", flat: true,
     bg: ["#ffffff", "#ffffff"], pattern: "", patternColor: "transparent",
@@ -237,12 +261,39 @@ const XMAS = ["tree", "gifts", "cake", "cat", "dog", "bear", "polar-bear", "part
   ...Array.from({ length: 12 }, (_, i) => `ornament-${i + 1}`),
   ...Array.from({ length: 10 }, (_, i) => `candle-${i + 1}`)];
 const XMAS_SIZE = { tree: .45, gifts: .42, cake: .42, cat: .4, dog: .55, bear: .36, "polar-bear": .42, "party-hat": .3, bow: .3, ornament: .18, candle: .17 };
+// Wonky hand-cut stars like the ones stuck around fridge frames.
+const STAR_PTS = [[50, 3], [61, 36], [96, 33], [68, 56], [82, 94], [51, 71], [20, 96], [31, 58], [4, 38], [39, 36]];
+for (const [k, c] of Object.entries({ maroon: "#5c1d28", blue: "#2f56c9", butter: "#f1e08f", sage: "#a39a5c", rose: "#f2a9b9", sky: "#a9c0e8" })) {
+  const d = STAR_PTS.map((p, i) => {
+    const n = STAR_PTS[(i + 1) % STAR_PTS.length];
+    return `${i ? "" : `M${p[0]} ${p[1]} `}Q${(p[0] + n[0]) / 2 + (i % 2 ? 2 : -2)} ${(p[1] + n[1]) / 2 + (i % 2 ? -2 : 2)} ${n[0]} ${n[1]}`;
+  }).join(" ") + " Z";
+  PROPS[`star-${k}`] = W4(100, 100, `<path ${CUT} fill="${c}" d="${d}"/>`);
+}
 const PROP_IMG = {};
 for (const [k, svg] of Object.entries(PROPS)) {
   const i = new Image();
   i.onload = () => schedule();
   i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   PROP_IMG[k] = i;
+}
+// Hand-painted fridge-magnet frames: an outer painted band, a wavy / scalloped / stamp-edged mat.
+const FRAMES = [
+  { name: "ตาราง", band: { type: "checker", a: "#5c1d28", b: "#a9c0e8" }, mat: "#f1e08f", edge: "wavy" },
+  { name: "ลายทาง", band: { type: "stripes", a: "#eaa6b6", b: "#6b1f2b" }, mat: "#fbf6ea", edge: "straight" },
+  { name: "หยักเหลือง", band: { type: "solid", a: "#efe39a" }, mat: null, outer: "scallop" },
+  { name: "คลื่นฟ้า", band: { type: "checker", a: "#5c1d28", b: "#f4efe4" }, mat: "#a9c0e8", edge: "wavy", outer: "wavy" },
+  { name: "แสตมป์", band: { type: "solid", a: "#a39a5c" }, mat: "#f2a9b9", edge: "zigzag" },
+  { name: "จุด", band: { type: "dots", a: "#a9c0e8", b: "#a5604f" }, mat: "#ffffff", edge: "straight" },
+  { name: "น้ำเงิน", band: { type: "stripes", a: "#f2a9b9", b: "#a39a5c" }, mat: "#2f56c9", edge: "wavy" },
+  { name: "ชมพูคลื่น", band: { type: "solid", a: "#f2a9b9" }, mat: "#5c1d28", edge: "straight", outer: "wavy" },
+];
+function frameCss(f) {
+  const { type, a, b } = f.band;
+  const bg = type === "checker" ? `repeating-conic-gradient(${a} 0 25%, ${b} 0 50%) 0 0 / 12px 12px`
+    : type === "stripes" ? `repeating-linear-gradient(90deg, ${a} 0 5px, ${b} 5px 10px)`
+    : type === "dots" ? `radial-gradient(${b} 1.6px, transparent 2px) 0 0 / 8px 8px, ${a}` : a;
+  return `<i style="background:${bg}"><b style="background:${f.mat || "#f5f2ea"}"></b></i>`;
 }
 const COMMON = ["🥰", "😎", "👑", "✨", "💋", "🤍", "🌈", "😂", "🙈", "🐾", "☁️", "🍰"];
 
@@ -252,13 +303,25 @@ const LAYOUTS = {
     const W = 640, pad = 40, gap = 24, pw = W - pad * 2, ph = Math.round(pw * 3 / 4);
     const slots = [0, 1, 2].map((i) => ({ x: pad, y: pad + i * (ph + gap), w: pw, h: ph }));
     const foot = pad + 3 * ph + 2 * gap;
-    return { name: "3 รูปแนวตั้ง", note: "แบบสตริป", icon: "strip", n: 3, W, H: foot + 270, foot, slots };
+    return { name: "3 รูปแนวตั้ง", note: "1 × 3", icon: "strip", n: 3, W, H: foot + 270, foot, slots };
+  })(),
+  strip4: (() => {
+    const W = 640, pad = 40, gap = 18, pw = W - pad * 2, ph = Math.round(pw * 3 / 4);
+    const slots = [0, 1, 2, 3].map((i) => ({ x: pad, y: pad + i * (ph + gap), w: pw, h: ph }));
+    const foot = pad + 4 * ph + 3 * gap;
+    return { name: "4 รูปแนวตั้ง", note: "1 × 4", icon: "strip4", n: 4, W, H: foot + 250, foot, slots };
   })(),
   grid: (() => {
     const W = 1200, pad = 40, gap = 28, pw = (W - pad * 2 - gap) / 2, ph = Math.round(pw * 4 / 3);
     const slots = [0, 1, 2, 3].map((i) => ({ x: pad + (i % 2) * (pw + gap), y: pad + Math.floor(i / 2) * (ph + gap), w: pw, h: ph }));
     const foot = pad + 2 * ph + gap;
     return { name: "2 × 2", note: "4 รูป", icon: "grid", n: 4, W, H: foot + 300, foot, slots };
+  })(),
+  single: (() => {
+    const W = 900, pad = 56, pw = W - pad * 2, ph = Math.round(pw * 5 / 4);
+    const slots = [{ x: pad, y: pad, w: pw, h: ph }];
+    const foot = pad + ph;
+    return { name: "1 รูป", note: "1 × 1", icon: "one", n: 1, W, H: foot + 250, foot, slots };
   })(),
 };
 
@@ -282,6 +345,7 @@ $("themes").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   theme = b.dataset.k; localStorage.setItem("lovemepls-booth-theme", theme);
   look.bg = null; look.pattern = null;
+  if (THEMES[theme].filter) look.filter = THEMES[theme].filter;
   drawChips(); drawStickerBar(); drawCustom(); render();
 };
 
@@ -298,7 +362,7 @@ const FILTERS = {
 };
 const COLORS = ["#ffffff", "#222226", "#ffc9d9", "#fff1a8", "#bff0d8", "#d9ccff", "#c9e4ff", "#c8323e"];
 const PATTERNS = { solid: "เรียบ", dots: "จุด", stripes: "ทาง", grid: "ตาราง", hearts: "หัวใจ" };
-const look = { filter: "none", bg: null, pattern: null };   // null = follow the theme
+const look = { filter: "none", bg: null, pattern: null, frame: 0 };   // null = follow the theme
 const fcache = {};
 function filtered(i) {
   const f = FILTERS[look.filter][1], src = shots[i];
@@ -329,6 +393,9 @@ function patternCss(k) {
   }[k];
 }
 function drawCustom() {
+  const painted = !!THEMES[theme].painted;
+  $("frameBox").hidden = !painted; $("bgBox").hidden = painted;
+  $("frames").innerHTML = FRAMES.map((f, i) => `<button data-i="${i}" class="${i === look.frame ? "on" : ""}">${frameCss(f)}${f.name}</button>`).join("");
   const first = shots[0];
   $("filters").innerHTML = "";
   for (const [k, [name]] of Object.entries(FILTERS)) {
@@ -348,6 +415,10 @@ function drawCustom() {
     `<button data-p="${k}" class="${k === curPat ? "on" : ""}"><i style="background:${patternCss(k)}${k === "hearts" ? ";display:flex;align-items:center;justify-content:center;color:#ff8fb0;font-style:normal" : ""}">${k === "hearts" ? "♥ ♥" : ""}</i>${n}</button>`).join("");
 }
 function filteredFor(k, i) { const keep = look.filter; look.filter = k; const c = filtered(i); look.filter = keep; return c; }
+$("frames").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  look.frame = +b.dataset.i; drawCustom(); render();
+};
 $("filters").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   look.filter = b.dataset.k; drawCustom(); render();
@@ -530,20 +601,119 @@ function emoji(e, x, y, size, rot = 0) {
   ctx.restore();
 }
 
+// Where the photos sit: painted frames pull everything in to leave room for the band.
+function geom() {
+  const L = LAYOUTS[layout], T = THEMES[theme], u = L.W / 640;
+  if (!T.painted) return { slots: L.slots, foot: L.foot, end: L.H, k: 1, H: L.H };
+  const f = FRAMES[look.frame], B = (f.mat ? 52 : 44) * u + (f.outer ? 16 * u : 0), m = (f.mat ? 32 : 0) * u;
+  // fit the photos themselves (plus the caption area when there is one) into the frame
+  const cap = $("cap").value.trim();
+  const bx = Math.min(...L.slots.map((s) => s.x)), by = Math.min(...L.slots.map((s) => s.y));
+  const bw = Math.max(...L.slots.map((s) => s.x + s.w)) - bx;
+  const bh = (cap ? L.H - by * 1.4 : L.foot) - by;
+  // the frame hugs the photos: its height follows from the width
+  const pad = 10 * u, ix = B + m + pad, iw = L.W - ix * 2, k = iw / bw, H = bh * k + ix * 2;
+  const ox = ix - bx * k, oy = ix - by * k;
+  const map = (s) => ({ x: ox + s.x * k, y: oy + s.y * k, w: s.w * k, h: s.h * k });
+  return { slots: L.slots.map(map), foot: oy + L.foot * k, end: oy + (L.H - by * 1.4) * k, k, B, f, H };
+}
+function edgePath(x, y, w, h, kind, amp, wl, seed) {
+  const r = rand(seed), sides = [[x, y, w, 0, 0, -1], [x + w, y, h, 1, 1, 0], [x + w, y + h, w, 2, 0, 1], [x, y + h, h, 3, -1, 0]];
+  ctx.beginPath();
+  let first = true;
+  for (const [sx, sy, len, dir, nx, ny] of sides) {
+    const count = Math.max(1, Math.round(len / wl)), wls = len / count, steps = count * 12;
+    const wob1 = r() * 6, wob2 = r() * 6;
+    for (let i = 0; i < steps; i++) {
+      const t = (i / steps) * len, ph = t / wls;
+      let o;
+      if (kind === "wavy") o = Math.sin(ph * 2 * Math.PI) * amp;
+      else if (kind === "scallop") o = Math.abs(Math.sin(ph * Math.PI)) * amp - amp * 0.6;
+      else if (kind === "zigzag") o = (Math.abs((ph % 1) * 2 - 1) - 0.5) * amp;
+      else o = (Math.sin(t / 37 + wob1) + Math.sin(t / 13 + wob2) * 0.5) * amp * 0.12;
+      const px = dir === 0 ? sx + t : dir === 1 ? sx : dir === 2 ? sx - t : sx;
+      const py = dir === 0 ? sy : dir === 1 ? sy + t : dir === 2 ? sy : sy - t;
+      const X = px + nx * o, Y = py + ny * o;
+      if (first) { ctx.moveTo(X, Y); first = false; } else ctx.lineTo(X, Y);
+    }
+  }
+  ctx.closePath();
+}
+function paintBand(band, W, H, u) {
+  const r = rand(11);
+  ctx.fillStyle = band.a; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = band.b;
+  if (band.type === "checker") {
+    const c = 34 * u;
+    for (let y = 0, row = 0; y < H; y += c, row++)
+      for (let x = (row % 2) * c; x < W; x += c * 2) {
+        const j = () => (r() - 0.5) * 2.4 * u;
+        ctx.beginPath();
+        ctx.moveTo(x + j(), y + j()); ctx.lineTo(x + c + j(), y + j()); ctx.lineTo(x + c + j(), y + c + j()); ctx.lineTo(x + j(), y + c + j());
+        ctx.fill();
+      }
+  } else if (band.type === "stripes") {
+    const sw = 18 * u;
+    for (let x = sw; x < W; x += sw * 2) {
+      ctx.beginPath(); ctx.moveTo(x, 0);
+      for (let y = 0; y <= H; y += 40 * u) ctx.lineTo(x + (r() - 0.5) * 2.5 * u, y);
+      for (let y = H; y >= 0; y -= 40 * u) ctx.lineTo(x + sw + (r() - 0.5) * 2.5 * u, y);
+      ctx.fill();
+    }
+  } else if (band.type === "dots") {
+    const st = 30 * u;
+    for (let y = st / 2, row = 0; y < H; y += st, row++)
+      for (let x = (row % 2 ? st : st / 2); x < W; x += st) { ctx.beginPath(); ctx.arc(x + (r() - .5) * 2 * u, y, (4.4 + r()) * u, 0, 7); ctx.fill(); }
+  }
+}
+function paperGrain(W, H, u) {
+  const r = rand(23);
+  ctx.save();
+  for (let i = 0; i < (W * H) / 1400; i++) {
+    ctx.fillStyle = r() < 0.5 ? "rgba(255,255,255,.07)" : "rgba(60,30,20,.05)";
+    ctx.fillRect(r() * W, r() * H, (1 + r() * 7) * u, (0.6 + r()) * u);
+  }
+  ctx.restore();
+}
+function paintFrame(G, W, H, u) {
+  const f = G.f;
+  // the fridge / table it sits on shows only where the outer edge is shaped
+  ctx.fillStyle = "#e9e7e3"; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (f.outer) { edgePath(20 * u, 20 * u, W - 40 * u, H - 40 * u, f.outer, 15 * u, 62 * u, 3); ctx.clip(); }
+  paintBand(f.band, W, H, u);
+  if (f.mat) {
+    const B = G.B;
+    edgePath(B, B, W - B * 2, H - B * 2, f.edge, 11 * u, 58 * u, 5);
+    ctx.fillStyle = f.mat; ctx.fill();
+  }
+  paperGrain(W, H, u);
+  // photo-booth paper behind the strip
+  const xs = G.slots.map((s) => s.x), ys = G.slots.map((s) => s.y);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const x1 = Math.max(...G.slots.map((s) => s.x + s.w)), y1 = Math.max(...G.slots.map((s) => s.y + s.h));
+  const p = 9 * u * G.k;
+  ctx.fillStyle = "#f5f2ea"; ctx.fillRect(x0 - p, y0 - p, x1 - x0 + p * 2, y1 - y0 + p * 2);
+  ctx.restore();
+}
+
 let queued = false;
 function render(showSel = true) {
   const L = LAYOUTS[layout], T = THEMES[theme];
   if (!shots.length || $("result").hidden) return;
-  if (out.width !== L.W || out.height !== L.H) { out.width = L.W; out.height = L.H; }
-  const { W, H } = L, u = W / 640;
+  const G = geom();
+  if (out.width !== L.W || out.height !== Math.round(G.H)) { out.width = L.W; out.height = Math.round(G.H); }
+  const W = L.W, H = out.height, u = W / 640;
+  const base = T.painted ? (G.f.mat || G.f.band.a) : look.bg || T.bg[0], dark = lum(base) < 0.5;
 
+  if (T.painted) paintFrame(G, W, H, u);
+  else {
   if (look.bg) { ctx.fillStyle = look.bg; ctx.fillRect(0, 0, W, H); }
   else {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  const base = look.bg || T.bg[0], dark = lum(base) < 0.5;
   const ink = !look.pattern ? T.patternColor
     : dark ? "rgba(255,255,255,.28)" : lum(base) > 0.95 ? "rgba(255,92,138,.3)" : "rgba(255,255,255,.75)";
 
@@ -573,32 +743,33 @@ function render(showSel = true) {
       for (let x = (row % 2 ? step : step / 2); x < W; x += step) { ctx.font = `${18 * u}px sans-serif`; ctx.fillText("♥", x, y); }
   }
   ctx.restore();
+  }
 
   // photos
-  L.slots.forEach((s, i) => {
-    if (!T.flat) {
+  G.slots.forEach((s, i) => {
+    if (!T.flat && !T.painted) {
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,.22)"; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 4 * u;
       ctx.fillStyle = T.frame; rrect(s.x - 7 * u, s.y - 7 * u, s.w + 14 * u, s.h + 14 * u, 18 * u); ctx.fill();
       ctx.restore();
     }
-    ctx.save(); rrect(s.x, s.y, s.w, s.h, (T.flat ? 2 : 12) * u); ctx.clip();
+    ctx.save(); rrect(s.x, s.y, s.w, s.h, (T.flat || T.painted ? 2 : 12) * u); ctx.clip();
     if (shots[i]) ctx.drawImage(filtered(i), s.x, s.y, s.w, s.h);
     else { ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(s.x, s.y, s.w, s.h); }
     ctx.restore();
   });
 
   // corner decorations on the photo area
-  const first = L.slots[0], last = L.slots[L.slots.length - 1], cs = 54 * u;
+  const first = G.slots[0], last = G.slots[G.slots.length - 1], cs = 54 * u;
   if (T.corners.length) {
     emoji(T.corners[0], first.x + 4 * u, first.y + 4 * u, cs, -0.25);
     emoji(T.corners[1], W - first.x - 4 * u, first.y + 4 * u, cs, 0.25);
   }
 
   // footer
-  const fy = L.foot, fh = H - fy, cap = $("cap").value.trim();
+  const fy = G.foot, fh = G.end - fy, cap = $("cap").value.trim();
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const titleColor = !look.bg ? T.titleColor : dark ? "#ffffff" : theme === "jk" || look.bg === "#ffc9d9" ? "#e0457a" : "#2b2b2b";
+  const titleColor = T.painted ? (dark ? "#fbf6ea" : "#3a2a2a") : !look.bg ? T.titleColor : dark ? "#ffffff" : theme === "jk" || look.bg === "#ffc9d9" ? "#e0457a" : "#2b2b2b";
   const subColor = !look.bg ? T.subColor : dark ? "#f1e6ea" : "#5d4650";
   // only the theme's greeting (if it has one) and the caption the user typed
   const mid = fy + fh * 0.45;
@@ -609,7 +780,7 @@ function render(showSel = true) {
   }
   if (cap) {
     ctx.fillStyle = T.title ? subColor : titleColor;
-    fitText(cap, W - 160 * u, (T.title ? 44 : 64) * u, 700, "Caveat, Mali");
+    fitText(cap, (W - 160 * u) * G.k, (T.title ? 44 : 64) * u * G.k, 700, "Caveat, Mali");
     ctx.fillText(cap, W / 2, T.title ? mid + 34 * u : mid);
   }
   if (T.corners.length) {
@@ -671,8 +842,8 @@ function box(s) {
 function addSticker(st) {
   const L = LAYOUTS[layout];
   // land on the photo the user is looking at, near the middle of the canvas view
-  const b = out.getBoundingClientRect(), mid = (innerHeight / 2 - b.top) * L.H / b.height;
-  const slot = L.slots.reduce((a, s) => Math.abs(s.y + s.h / 2 - mid) < Math.abs(a.y + a.h / 2 - mid) ? s : a);
+  const b = out.getBoundingClientRect(), mid = (innerHeight / 2 - b.top) * out.height / b.height;
+  const slot = geom().slots.reduce((a, s) => Math.abs(s.y + s.h / 2 - mid) < Math.abs(a.y + a.h / 2 - mid) ? s : a);
   const jitter = () => (Math.random() - 0.5) * slot.w * 0.2;
   stickers.push(Object.assign({ x: slot.x + slot.w / 2 + jitter(), y: slot.y + slot.h / 2 + jitter(), r: (Math.random() - 0.5) * 0.3 }, st));
   sel = stickers.length - 1; showTools(); schedule();
@@ -684,7 +855,7 @@ $("stickers").onclick = (e) => {
 $("props").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const w = LAYOUTS[layout].slots[0].w;
-  const size = { hat: .34, glasses: .5, stache: .34, bow: .3, stars: .5, lips: .26, hearts: .5, crown: .34 }[b.dataset.p];
+  const size = { hat: .34, glasses: .5, stache: .34, bow: .3, stars: .5, lips: .26, hearts: .5, crown: .34 }[b.dataset.p] || .16;
   addSticker({ p: b.dataset.p, s: w * size, r: 0 });
 };
 function showTools() { $("tools").hidden = sel < 0; }
